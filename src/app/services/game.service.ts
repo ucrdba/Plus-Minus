@@ -203,13 +203,21 @@ export class GameService {
     }
 
     clearCurrentGame() {
-        // Reset all player stats but keep names and positions
-        this.players.update(players => players.map(p => ({
-            ...p,
-            stats: { plus: 0, minus: 0, clear: 0 },
-            playingTime: 0,
-            fieldStartTime: p.isOnField ? Date.now() : undefined
-        })));
+        // Reset all player stats, positions, field status, AND NAMES to initial defaults
+        this.players.update(currentPlayers => {
+            return currentPlayers.map(p => {
+                const initial = this.initialPlayers.find(ip => ip.id === p.id);
+                if (initial) {
+                    return {
+                        ...initial, // Resets Name, Position, Default isOnField
+                        stats: { plus: 0, minus: 0, clear: 0 },
+                        playingTime: 0,
+                        fieldStartTime: initial.isOnField ? Date.now() : undefined
+                    };
+                }
+                return p;
+            });
+        });
         this.resetGameClock();
         this.saveRoster();
     }
