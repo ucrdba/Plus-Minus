@@ -12,7 +12,7 @@ import { Player } from '../../models/player.model';
     <div class="bench-container">
       <h3>Substitutes</h3>
       <div class="bench-list">
-        <div *ngFor="let player of benchPlayers()" 
+        <div *ngFor="let player of benchPlayers" 
              class="draggable-player"
              draggable="true"
              (dragstart)="onDragStart($event, player)">
@@ -57,10 +57,8 @@ export class BenchComponent {
 
   constructor(public gameService: GameService) { }
 
-  // Computed signal for bench players would be ideal, but for now using a getter or filter in template
-  // Better to use computed in component
-  get benchPlayers() {
-    return () => this.gameService.players().filter(p => !p.isOnField);
+  get benchPlayers(): Player[] {
+    return this.gameService.players().filter(p => !p.isOnField);
   }
 
   selectPlayer(player: Player) {
