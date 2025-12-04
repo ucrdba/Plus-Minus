@@ -1,0 +1,194 @@
+import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Player } from '../../models/player.model';
+
+@Component({
+  selector: 'app-player-card',
+  standalone: true,
+  imports: [CommonModule],
+  template: `
+    <div class="player-card" [class.bench]="!player.isOnField" (click)="select.emit(player)">
+      <div class="name-container">
+        <div class="name" *ngIf="!isEditing" (dblclick)="startEditing($event)" title="Double click to edit">{{ player.name }}</div>
+        <input *ngIf="isEditing" 
+               [value]="player.name" 
+               (blur)="saveName($event)" 
+               (keydown.enter)="saveName($event)"
+               (click)="$event.stopPropagation()"
+               class="name-input">
+      </div>
+      
+      <div class="stats-row" *ngIf="player.isOnField">
+        <div class="stat-group">
+          <span class="label">Plus</span>
+          <span class="value plus">{{ player.stats.plus }}</span>
+          <button class="btn-plus" (click)="onAction($event, 'plus')">+</button>
+        </div>
+        
+        <div class="stat-group">
+          <span class="label">Minus</span>
+          <span class="value minus">{{ player.stats.minus }}</span>
+          <button class="btn-minus" (click)="onAction($event, 'minus')">-</button>
+        </div>
+        
+        <div class="stat-group">
+          <span class="label">Clear</span>
+          <span class="value">{{ player.stats.clear }}</span>
+          <button class="btn-clear" (click)="onAction($event, 'clear')">C</button>
+        </div>
+      </div>
+
+      <div class="total-score" *ngIf="player.isOnField">
+        Score: <span [class.positive]="(player.stats.plus - player.stats.minus) > 0"
+                     [class.negative]="(player.stats.plus - player.stats.minus) < 0">
+          {{ player.stats.plus - player.stats.minus }}
+        </span>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .player-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(4px);
+      border-radius: 8px;
+      padding: 6px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      width: 100px;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+    .player-card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+      z-index: 100;
+      background: white;
+    }
+    .player-card.bench {
+      width: 100%;
+      margin-bottom: 6px;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+    }
+    .name {
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #2c3e50;
+      font-size: 0.85em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .name-input {
+      width: 100%;
+      font-size: 0.85em;
+      text-align: center;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 2px;
+      margin-bottom: 4px;
+    }
+    .bench .name { margin-bottom: 0; font-size: 0.95em; }
+    .bench .name-input { margin-bottom: 0; font-size: 0.95em; text-align: left; }
+    
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 2px;
+      background: rgba(0,0,0,0.03);
+      padding: 2px;
+      border-radius: 4px;
+    }
+    .stat-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 28px;
+    }
+    .label {
+      font-size: 0.5em;
+      text-transform: uppercase;
+      color: #95a5a6;
+      font-weight: 600;
+      margin-bottom: 1px;
+    }
+    .value {
+      font-weight: 800;
+      font-size: 0.85em;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+    .value.plus { color: #27ae60; }
+    .value.minus { color: #c0392b; }
+
+    button {
+      border: none;
+      color: white;
+      border-radius: 3px;
+      width: 100%;
+      height: 16px;
+      font-size: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      line-height: 1;
+    }
+    .btn-plus { background: #2ecc71; }
+    .btn-plus:hover { background: #27ae60; }
+    
+    .btn-minus { background: #e74c3c; }
+    .btn-minus:hover { background: #c0392b; }
+    
+    .btn-clear { background: #95a5a6; font-size: 8px; }
+    .btn-clear:hover { background: #7f8c8d; }
+
+    .total-score {
+      margin-top: 4px;
+      font-size: 0.75em;
+      font-weight: 700;
+      color: #34495e;
+      border-top: 1px solid rgba(0,0,0,0.05);
+      padding-top: 2px;
+    }
+    .total-score span.positive { color: #27ae60; }
+    .total-score span.negative { color: #e74c3c; }
+  `]
+})
+export class PlayerCardComponent {
+  @Input() player!: Player;
+  @Output() action = new EventEmitter<'plus' | 'minus' | 'clear'>();
+  @Output() select = new EventEmitter<Player>();
+
+  @Output() nameChange = new EventEmitter<string>();
+
+  isEditing = false;
+
+  onAction(event: Event, type: 'plus' | 'minus' | 'clear') {
+    event.stopPropagation();
+    this.action.emit(type);
+  }
+
+  startEditing(event: Event) {
+    event.stopPropagation();
+    this.isEditing = true;
+    // Simple timeout to focus input after it renders
+    setTimeout(() => {
+      const input = document.querySelector('.name-input') as HTMLInputElement;
+      if (input) input.focus();
+    }, 0);
+  }
+
+  saveName(event: any) {
+    const newName = event.target.value;
+    this.isEditing = false;
+    if (newName && newName !== this.player.name) {
+      this.nameChange.emit(newName);
+    }
+  }
+}

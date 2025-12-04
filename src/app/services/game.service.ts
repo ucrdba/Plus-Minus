@@ -1,0 +1,91 @@
+import { Injectable, signal, computed } from '@angular/core';
+import { Player } from '../models/player.model';
+
+@Injectable({
+    providedIn: 'root'
+})
+export class GameService {
+    // Initial Mock Data
+    private initialPlayers: Player[] = [
+        // Field Players (11) - 4-4-2 Formation
+        { id: '1', name: 'GK', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 5, y: 50 } },
+        { id: '2', name: 'LB', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 25, y: 15 } },
+        { id: '3', name: 'CB 1', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 20, y: 38 } },
+        { id: '4', name: 'CB 2', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 20, y: 62 } },
+        { id: '5', name: 'RB', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 25, y: 85 } },
+        { id: '6', name: 'LM', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 50, y: 15 } },
+        { id: '7', name: 'CM 1', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 45, y: 38 } },
+        { id: '8', name: 'CM 2', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 45, y: 62 } },
+        { id: '9', name: 'RM', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 50, y: 85 } },
+        { id: '10', name: 'ST 1', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 75, y: 35 } },
+        { id: '11', name: 'ST 2', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 75, y: 65 } },
+
+        // Substitutes (11)
+        { id: '12', name: 'Sub 1', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '13', name: 'Sub 2', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '14', name: 'Sub 3', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '15', name: 'Sub 4', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '16', name: 'Sub 5', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '17', name: 'Sub 6', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '18', name: 'Sub 7', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '19', name: 'Sub 8', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '20', name: 'Sub 9', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '21', name: 'Sub 10', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+        { id: '22', name: 'Sub 11', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
+    ];
+
+    players = signal<Player[]>(this.initialPlayers);
+
+    totalPlus = computed(() => this.players().reduce((acc, p) => acc + p.stats.plus, 0));
+    totalMinus = computed(() => this.players().reduce((acc, p) => acc + p.stats.minus, 0));
+    totalClear = computed(() => this.players().reduce((acc, p) => acc + p.stats.clear, 0));
+
+    totalScore = computed(() => this.totalPlus() - this.totalMinus());
+    totalTouches = computed(() => this.totalPlus() + this.totalMinus() + this.totalClear());
+
+    incrementStat(playerId: string, stat: 'plus' | 'minus' | 'clear') {
+        this.players.update(players => players.map(p => {
+            if (p.id === playerId) {
+                return {
+                    ...p,
+                    stats: {
+                        ...p.stats,
+                        [stat]: p.stats[stat] + 1
+                    }
+                };
+            }
+            return p;
+        }));
+    }
+
+    substitute(fieldPlayerId: string, benchPlayerId: string) {
+        this.players.update(players => {
+            const fieldPlayer = players.find(p => p.id === fieldPlayerId);
+            const benchPlayer = players.find(p => p.id === benchPlayerId);
+
+            if (!fieldPlayer || !benchPlayer) return players;
+
+            // Swap isOnField status and position
+            const fieldPos = { ...fieldPlayer.position };
+
+            return players.map(p => {
+                if (p.id === fieldPlayerId) {
+                    return { ...p, isOnField: false, position: { x: 0, y: 0 } };
+                }
+                if (p.id === benchPlayerId) {
+                    return { ...p, isOnField: true, position: fieldPos };
+                }
+                return p;
+            });
+        });
+    }
+
+    updatePlayerName(playerId: string, name: string) {
+        this.players.update(players => players.map(p => {
+            if (p.id === playerId) {
+                return { ...p, name };
+            }
+            return p;
+        }));
+    }
+}

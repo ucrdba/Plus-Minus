@@ -1,0 +1,219 @@
+import { Component, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { GameService } from './services/game.service';
+import { FieldComponent } from './components/field/field.component';
+import { BenchComponent } from './components/bench/bench.component';
+import { Player } from './models/player.model';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [CommonModule, FieldComponent, BenchComponent],
+  template: `
+    <div class="app-container">
+      <header>
+        <h1>Soccer Stats Tracker</h1>
+        <div class="scoreboard">
+          <div class="score-item">
+            <span class="label">Total Score</span>
+            <span class="value">{{ gameService.totalScore() }}</span>
+          </div>
+          <div class="score-item">
+            <span class="label">Total Touches</span>
+            <span class="value">{{ gameService.totalTouches() }}</span>
+          </div>
+          <div class="score-item small">
+            <span class="label">Plus</span>
+            <span class="value">{{ gameService.totalPlus() }}</span>
+          </div>
+          <div class="score-item small">
+            <span class="label">Minus</span>
+            <span class="value">{{ gameService.totalMinus() }}</span>
+          </div>
+          <div class="score-item small">
+            <span class="label">Clear</span>
+            <span class="value">{{ gameService.totalClear() }}</span>
+          </div>
+        </div>
+        <button class="toggle-bench" (click)="toggleBench()">
+          {{ showBench ? 'Hide Subs' : 'Show Subs' }}
+        </button>
+      </header>
+
+      <main>
+        <div class="field-area" [class.full-width]="!showBench">
+          <app-field (playerSelected)="onFieldPlayerSelected($event)"></app-field>
+        </div>
+        <div class="bench-area" *ngIf="showBench">
+          <app-bench (playerSelected)="onBenchPlayerSelected($event)"></app-bench>
+        </div>
+      </main>
+
+      <div class="substitution-modal" *ngIf="pendingSub">
+        <div class="modal-content">
+          <h3>Confirm Substitution</h3>
+          <p>
+            Swap <strong>{{ pendingSub.field.name }}</strong> with 
+            <strong>{{ pendingSub.bench.name }}</strong>?
+          </p>
+          <div class="actions">
+            <button (click)="confirmSub()">Confirm</button>
+            <button (click)="cancelSub()" class="cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    }
+    header {
+      background: linear-gradient(to right, #2c3e50, #3498db);
+      color: white;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 100;
+    }
+    .toggle-bench {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: white;
+      padding: 6px 12px;
+      font-size: 0.9em;
+      transition: background 0.2s;
+    }
+    .toggle-bench:hover {
+      background: rgba(255,255,255,0.3);
+    }
+    h1 { margin: 0; font-size: 1.5em; }
+    .scoreboard {
+      display: flex;
+      gap: 20px;
+    }
+    .score-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .score-item .label { font-size: 0.8em; opacity: 0.8; }
+    .score-item .value { font-size: 1.2em; font-weight: bold; }
+    .score-item.small .value { font-size: 1em; }
+
+    main {
+      flex: 1;
+      display: flex;
+      padding: 20px;
+      gap: 20px;
+      overflow: hidden;
+    }
+    .field-area {
+      flex: 3;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: all 0.3s ease;
+    }
+    .field-area.full-width {
+      flex: 1;
+    }
+    .bench-area {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .substitution-modal {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .actions {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+    button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #28a745;
+      color: white;
+      font-weight: bold;
+    }
+    button.cancel {
+      background: #dc3545;
+    }
+  `]
+})
+export class AppComponent {
+  selectedFieldPlayer: Player | null = null;
+  selectedBenchPlayer: Player | null = null;
+  showBench = true;
+
+  pendingSub: { field: Player, bench: Player } | null = null;
+
+  constructor(public gameService: GameService) { }
+
+  onFieldPlayerSelected(player: Player) {
+    this.selectedFieldPlayer = player;
+    this.checkSub();
+  }
+
+  onBenchPlayerSelected(player: Player) {
+    this.selectedBenchPlayer = player;
+    this.checkSub();
+  }
+
+  checkSub() {
+    if (this.selectedFieldPlayer && this.selectedBenchPlayer) {
+      this.pendingSub = {
+        field: this.selectedFieldPlayer,
+        bench: this.selectedBenchPlayer
+      };
+    }
+  }
+
+  confirmSub() {
+    if (this.pendingSub) {
+      this.gameService.substitute(this.pendingSub.field.id, this.pendingSub.bench.id);
+      this.resetSelection();
+    }
+  }
+
+  cancelSub() {
+    this.resetSelection();
+  }
+
+  resetSelection() {
+    this.selectedFieldPlayer = null;
+    this.selectedBenchPlayer = null;
+    this.pendingSub = null;
+    // Note: FieldComponent maintains its own selected state visually, 
+    // might need to reset it via ViewChild or shared state if we want to clear the highlight.
+    // For now, it's fine.
+  }
+
+  toggleBench() {
+    this.showBench = !this.showBench;
+  }
+}
