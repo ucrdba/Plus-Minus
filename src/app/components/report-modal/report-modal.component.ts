@@ -10,6 +10,7 @@ interface PlayerReport {
   plus: number;
   minus: number;
   clear: number;
+  playingTime: number;
 }
 
 @Component({
@@ -40,6 +41,7 @@ interface PlayerReport {
               <th>Rank</th>
               <th>Player</th>
               <th>Score %</th>
+              <th>Time</th>
               <th>Touches</th>
               <th>Plus</th>
               <th>Minus</th>
@@ -57,6 +59,7 @@ interface PlayerReport {
                   [class.poor]="player.percentage < 50">
                 {{ player.percentage }}%
               </td>
+              <td class="time">{{ formatTime(player.playingTime) }}</td>
               <td>{{ player.totalTouches }}</td>
               <td class="plus">{{ player.plus }}</td>
               <td class="minus">{{ player.minus }}</td>
@@ -226,7 +229,8 @@ export class ReportModalComponent {
         totalTouches,
         plus,
         minus,
-        clear
+        clear,
+        playingTime: player.playingTime || 0
       };
     }).sort((a, b) => {
       // Sort by percentage descending, then by total touches descending
@@ -238,8 +242,13 @@ export class ReportModalComponent {
   }
 
   close() {
-    // Emit close event - will be handled by parent
     const event = new CustomEvent('closeReport');
     window.dispatchEvent(event);
+  }
+
+  formatTime(seconds: number): string {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
   }
 }

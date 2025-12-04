@@ -11,4 +11,6 @@ export interface Player {
     x: number; // Percentage 0-100
     y: number; // Percentage 0-100
   };
+  playingTime: number; // in seconds
+  fieldStartTime?: number; // timestamp when player entered field
 }

@@ -15,7 +15,20 @@ import { Player } from './models/player.model';
   template: `
     <div class="app-container">
       <header>
-        <h1>Soccer Stats Tracker</h1>
+        <div class="header-left">
+          <h1>Soccer Stats Tracker</h1>
+          <div class="opponent-input" *ngIf="!gameService.opponent()">
+            <input type="text" 
+                   placeholder="Enter opponent name..."
+                   #opponentInput
+                   (keydown.enter)="gameService.setOpponent(opponentInput.value); opponentInput.value = ''"
+                   class="opponent-field">
+          </div>
+          <div class="opponent-display" *ngIf="gameService.opponent()">
+            <span class="vs-label">vs</span>
+            <span class="opponent-name" (dblclick)="gameService.setOpponent('')">{{ gameService.opponent() }}</span>
+          </div>
+        </div>
         <button class="manage-roster-btn" (click)="showRosterModal = true">Manage Roster</button>
         <button class="manage-roster-btn" (click)="showReportModal = true">View Report</button>
         <div class="scoreboard">
@@ -40,6 +53,11 @@ import { Player } from './models/player.model';
             <span class="value">{{ gameService.totalClear() }}</span>
           </div>
         </div>
+        <button class="clock-btn" 
+                [class.running]="gameService.isClockRunning()"
+                (click)="gameService.toggleClock()">
+          {{ gameService.isClockRunning() ? '⏸ Pause' : '▶ Start' }}
+        </button>
         <button class="toggle-bench" (click)="toggleBench()">
           {{ showBench ? 'Hide Players' : 'Show Players' }}
         </button>
@@ -117,7 +135,73 @@ import { Player } from './models/player.model';
     .manage-roster-btn:hover {
       background: rgba(255,255,255,0.3);
     }
+    .clock-btn {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: white;
+      padding: 8px 16px;
+      font-size: 1em;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 600;
+    }
+    .clock-btn:hover {
+      background: rgba(255,255,255,0.3);
+    }
+    .clock-btn.running {
+      background: rgba(46, 204, 113, 0.3);
+      border-color: rgba(46, 204, 113, 0.6);
+    }
+    .clock-btn.running:hover {
+      background: rgba(46, 204, 113, 0.4);
+    }
     h1 { margin: 0; font-size: 1.5em; }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .opponent-input {
+      display: flex;
+      align-items: center;
+    }
+    .opponent-field {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.9em;
+      width: 200px;
+    }
+    .opponent-field::placeholder {
+      color: rgba(255,255,255,0.6);
+    }
+    .opponent-field:focus {
+      outline: none;
+      background: rgba(255,255,255,0.3);
+    }
+    .opponent-display {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .vs-label {
+      font-size: 0.9em;
+      opacity: 0.8;
+    }
+    .opponent-name {
+      font-weight: 600;
+      font-size: 1.1em;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+    .opponent-name:hover {
+      background: rgba(255,255,255,0.2);
+    }
     .scoreboard {
       display: flex;
       gap: 20px;
