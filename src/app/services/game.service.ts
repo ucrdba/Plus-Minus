@@ -1,5 +1,6 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { Player } from '../models/player.model';
+import { GameData } from '../models/game-data.model';
 
 @Injectable({
     providedIn: 'root'
@@ -39,6 +40,8 @@ export class GameService {
     players = signal<Player[]>(this.loadRoster());
     isClockRunning = signal<boolean>(false);
     opponent = signal<string>(this.loadOpponent());
+    gameElapsedTime = signal<number>(0); // in seconds
+    private clockStartTime: number = 0;
 
     private loadRoster(): Player[] {
         const saved = localStorage.getItem(this.STORAGE_KEY);
@@ -69,6 +72,162 @@ export class GameService {
         this.saveOpponent();
     }
 
+    getGameInfo() {
+        const saved = localStorage.getItem('soccer-game-info');
+        if (saved) {
+            try {
+                return JSON.parse(saved);
+            } catch (e) {
+                return { opponent: '', date: '', time: '', location: '' };
+            }
+        }
+        return { opponent: '', date: '', time: '', location: '' };
+    }
+
+    setGameInfo(info: { opponent: string, date: string, time: string, location: string }) {
+        localStorage.setItem('soccer-game-info', JSON.stringify(info));
+        this.opponent.set(info.opponent);
+    }
+
+    saveGame(): string {
+        const gameInfo = this.getGameInfo();
+        const games = this.getGameHistory();
+
+        const existingGameIndex = games.findIndex(g =>
+            g.opponent === gameInfo.opponent &&
+            g.date === gameInfo.date &&
+            g.time === gameInfo.time
+        );
+
+        if (existingGameIndex !== -1) {
+            const existingGame = games[existingGameIndex];
+            const currentPlayers = this.players();
+
+            const updatedPlayers = existingGame.players.map(existingPlayer => {
+                const currentPlayer = currentPlayers.find(p => p.id === existingPlayer.id);
+                if (currentPlayer) {
+                    const newStats = {
+                        plus: existingPlayer.stats.plus + currentPlayer.stats.plus,
+                        minus: existingPlayer.stats.minus + currentPlayer.stats.minus,
+                        clear: existingPlayer.stats.clear + currentPlayer.stats.clear
+                    };
+                    const newPlayingTime = existingPlayer.playingTime + (currentPlayer.playingTime || 0);
+                    const newPercentage = this.calculatePlayerPercentageFromStats(newStats);
+
+                    return {
+                        ...existingPlayer,
+                        stats: newStats,
+                        playingTime: newPlayingTime,
+                        percentage: newPercentage
+                    };
+                }
+                return existingPlayer;
+            });
+
+            const updatedTeamStats = {
+                totalPlus: existingGame.teamStats.totalPlus + this.totalPlus(),
+                totalMinus: existingGame.teamStats.totalMinus + this.totalMinus(),
+                totalClear: existingGame.teamStats.totalClear + this.totalClear(),
+                totalScore: 0,
+                totalTouches: 0
+            };
+
+            if (updatedTeamStats.totalMinus === 0) {
+                updatedTeamStats.totalScore = updatedTeamStats.totalPlus > 0 ? 100 : 0;
+            } else {
+                updatedTeamStats.totalScore = Math.round(
+                    (updatedTeamStats.totalPlus / (updatedTeamStats.totalPlus + updatedTeamStats.totalMinus)) * 100
+                );
+            }
+            updatedTeamStats.totalTouches = updatedTeamStats.totalPlus + updatedTeamStats.totalMinus + updatedTeamStats.totalClear;
+
+            games[existingGameIndex] = {
+                ...existingGame,
+                location: gameInfo.location,
+                players: updatedPlayers,
+                teamStats: updatedTeamStats,
+                savedAt: Date.now()
+            };
+
+            localStorage.setItem('soccer-games-history', JSON.stringify(games));
+            return existingGame.id;
+        }
+
+        const gameId = Date.now().toString();
+
+        const gameData: GameData = {
+            id: gameId,
+            opponent: gameInfo.opponent,
+            date: gameInfo.date,
+            time: gameInfo.time,
+            location: gameInfo.location,
+            players: this.players().map(p => ({
+                id: p.id,
+                name: p.name,
+                stats: { ...p.stats },
+                playingTime: p.playingTime || 0,
+                percentage: this.calculatePlayerPercentage(p)
+            })),
+            teamStats: {
+                totalPlus: this.totalPlus(),
+                totalMinus: this.totalMinus(),
+                totalClear: this.totalClear(),
+                totalScore: this.totalScore(),
+                totalTouches: this.totalTouches()
+            },
+            savedAt: Date.now()
+        };
+
+        games.unshift(gameData);
+        localStorage.setItem('soccer-games-history', JSON.stringify(games));
+
+        return gameId;
+    }
+
+    getGameHistory(): GameData[] {
+        const saved = localStorage.getItem('soccer-games-history');
+        if (saved) {
+            try {
+                return JSON.parse(saved);
+            } catch (e) {
+                return [];
+            }
+        }
+        return [];
+    }
+
+    getOpponentsList(): string[] {
+        const games = this.getGameHistory();
+        const opponents = games.map(g => g.opponent).filter(o => o && o.trim() !== '');
+        return [...new Set(opponents)]; // Remove duplicates
+    }
+
+    clearCurrentGame() {
+        // Reset all player stats but keep names and positions
+        this.players.update(players => players.map(p => ({
+            ...p,
+            stats: { plus: 0, minus: 0, clear: 0 },
+            playingTime: 0,
+            fieldStartTime: p.isOnField ? Date.now() : undefined
+        })));
+        this.resetGameClock();
+        this.saveRoster();
+    }
+
+    private calculatePlayerPercentage(player: Player): number {
+        return this.calculatePlayerPercentageFromStats(player.stats);
+    }
+
+    private calculatePlayerPercentageFromStats(stats: { plus: number, minus: number, clear: number }): number {
+        const plus = stats.plus;
+        const minus = stats.minus;
+        const clear = stats.clear;
+        if (plus === 0 && minus === 0 && clear === 0) return 0;
+        if (minus === 0 && plus === 0) return 0;
+        if (minus === 0) return 100;
+        return Math.round((plus / (plus + minus)) * 100);
+    }
+
     constructor() {
         // Start timer to update playing time every second
         setInterval(() => this.updatePlayingTimes(), 1000);
@@ -77,9 +236,16 @@ export class GameService {
     private updatePlayingTimes() {
         if (!this.isClockRunning()) return;
 
+        // Update game elapsed time
+        if (this.clockStartTime > 0) {
+            const elapsed = Math.floor((Date.now() - this.clockStartTime) / 1000);
+            this.gameElapsedTime.set(elapsed);
+        }
+
         this.players.update(players => players.map(p => {
             if (p.isOnField && p.fieldStartTime) {
-                const elapsed = Math.floor((Date.now() - p.fieldStartTime) / 1000);
+                // We don't strictly need to calculate elapsed here if we just increment, 
+                // but for consistency with the interval:
                 return { ...p, playingTime: p.playingTime + 1 };
             }
             return p;
@@ -100,6 +266,11 @@ export class GameService {
     totalTouches = computed(() => this.totalPlus() + this.totalMinus() + this.totalClear());
 
     incrementStat(playerId: string, stat: 'plus' | 'minus' | 'clear') {
+        // Auto-start clock if not running
+        if (!this.isClockRunning()) {
+            this.isClockRunning.set(true);
+        }
+
         this.players.update(players => players.map(p => {
             if (p.id === playerId) {
                 return {
@@ -178,6 +349,17 @@ export class GameService {
     }
 
     toggleClock() {
-        this.isClockRunning.set(!this.isClockRunning());
+        const wasRunning = this.isClockRunning();
+        this.isClockRunning.set(!wasRunning);
+
+        if (!wasRunning) {
+            // Starting clock
+            this.clockStartTime = Date.now() - (this.gameElapsedTime() * 1000);
+        }
+    }
+
+    resetGameClock() {
+        this.gameElapsedTime.set(0);
+        this.clockStartTime = 0;
     }
 }

@@ -6,12 +6,15 @@ import { BenchComponent } from './components/bench/bench.component';
 import { StartersComponent } from './components/starters/starters.component';
 import { RosterModalComponent } from './components/roster-modal/roster-modal.component';
 import { ReportModalComponent } from './components/report-modal/report-modal.component';
+import { GameInfoModalComponent } from './components/game-info-modal/game-info-modal.component';
+import { SaveGameModalComponent } from './components/save-game-modal/save-game-modal.component';
+import { GameHistoryModalComponent } from './components/game-history-modal/game-history-modal.component';
 import { Player } from './models/player.model';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FieldComponent, BenchComponent, StartersComponent, RosterModalComponent, ReportModalComponent],
+  imports: [CommonModule, FieldComponent, BenchComponent, StartersComponent, RosterModalComponent, ReportModalComponent, GameInfoModalComponent, SaveGameModalComponent, GameHistoryModalComponent],
   template: `
     <div class="app-container">
       <header>
@@ -29,8 +32,10 @@ import { Player } from './models/player.model';
             <span class="opponent-name" (dblclick)="gameService.setOpponent('')">{{ gameService.opponent() }}</span>
           </div>
         </div>
+        <button class="manage-roster-btn" (click)="showGameInfoModal = true">Game Info</button>
         <button class="manage-roster-btn" (click)="showRosterModal = true">Manage Roster</button>
         <button class="manage-roster-btn" (click)="showReportModal = true">View Report</button>
+        <button class="manage-roster-btn" (click)="showHistoryModal = true">Game History</button>
         <div class="scoreboard">
           <div class="score-item">
             <span class="label">Total Score</span>
@@ -53,11 +58,15 @@ import { Player } from './models/player.model';
             <span class="value">{{ gameService.totalClear() }}</span>
           </div>
         </div>
+        <div class="game-clock">
+          <span class="clock-display">{{ formatGameTime(gameService.gameElapsedTime()) }}</span>
+        </div>
         <button class="clock-btn" 
                 [class.running]="gameService.isClockRunning()"
                 (click)="gameService.toggleClock()">
           {{ gameService.isClockRunning() ? '⏸ Pause' : '▶ Start' }}
         </button>
+        <button class="manage-roster-btn" (click)="showSaveGameModal = true">Save Game</button>
         <button class="toggle-bench" (click)="toggleBench()">
           {{ showBench ? 'Hide Players' : 'Show Players' }}
         </button>
@@ -91,6 +100,9 @@ import { Player } from './models/player.model';
 
       <app-roster-modal *ngIf="showRosterModal" (close)="showRosterModal = false"></app-roster-modal>
       <app-report-modal *ngIf="showReportModal"></app-report-modal>
+      <app-game-info-modal *ngIf="showGameInfoModal" (close)="showGameInfoModal = false"></app-game-info-modal>
+      <app-save-game-modal *ngIf="showSaveGameModal" (close)="showSaveGameModal = false"></app-save-game-modal>
+      <app-game-history-modal *ngIf="showHistoryModal"></app-game-history-modal>
     </div>
   `,
   styles: [`
@@ -202,6 +214,20 @@ import { Player } from './models/player.model';
     .opponent-name:hover {
       background: rgba(255,255,255,0.2);
     }
+    .game-clock {
+      background: rgba(0,0,0,0.3);
+      padding: 8px 20px;
+      border-radius: 6px;
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+    .clock-display {
+      font-family: 'Courier New', monospace;
+      font-size: 1.8em;
+      font-weight: bold;
+      color: #00ff00;
+      text-shadow: 0 0 10px rgba(0,255,0,0.5);
+      letter-spacing: 2px;
+    }
     .scoreboard {
       display: flex;
       gap: 20px;
@@ -280,6 +306,9 @@ export class AppComponent {
   showBench = true;
   showRosterModal = false;
   showReportModal = false;
+  showGameInfoModal = false;
+  showSaveGameModal = false;
+  showHistoryModal = false;
 
   pendingSub: { field: Player, bench: Player } | null = null;
 
@@ -287,6 +316,10 @@ export class AppComponent {
     // Listen for report close event
     window.addEventListener('closeReport', () => {
       this.showReportModal = false;
+    });
+    // Listen for history close event
+    window.addEventListener('closeHistory', () => {
+      this.showHistoryModal = false;
     });
   }
 
@@ -332,4 +365,12 @@ export class AppComponent {
   toggleBench() {
     this.showBench = !this.showBench;
   }
+
+  formatGameTime(seconds: number): string {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }
 }
+
+
