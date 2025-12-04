@@ -108,6 +108,9 @@ import { Player } from '../../models/player.model';
       z-index: 10;
       cursor: move;
     }
+    .player-position:hover {
+      z-index: 1000;
+    }
     .player-position.dragging {
       z-index: 100;
       opacity: 0.8;
