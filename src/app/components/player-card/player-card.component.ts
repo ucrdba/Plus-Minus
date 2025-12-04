@@ -43,6 +43,13 @@ import { Player } from '../../models/player.model';
         </div>
       </div>
 
+      <!-- Show stats summary on bench -->
+      <div class="bench-stats" *ngIf="!player.isOnField && (player.stats.plus > 0 || player.stats.minus > 0 || player.stats.clear > 0)">
+        <span class="stat-summary plus" *ngIf="player.stats.plus > 0">+{{ player.stats.plus }}</span>
+        <span class="stat-summary minus" *ngIf="player.stats.minus > 0">-{{ player.stats.minus }}</span>
+        <span class="stat-summary clear" *ngIf="player.stats.clear > 0">C{{ player.stats.clear }}</span>
+      </div>
+
       <div class="total-score" *ngIf="player.isOnField">
         Score: <span [class.positive]="(player.stats.plus - player.stats.minus) > 0"
                      [class.negative]="(player.stats.plus - player.stats.minus) < 0">
@@ -177,6 +184,23 @@ import { Player } from '../../models/player.model';
     }
     .total-score span.positive { color: #27ae60; }
     .total-score span.negative { color: #e74c3c; }
+
+    .bench-stats {
+      margin-top: 4px;
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      font-size: 0.75em;
+      font-weight: 600;
+    }
+    .stat-summary {
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(0,0,0,0.05);
+    }
+    .stat-summary.plus { color: #27ae60; }
+    .stat-summary.minus { color: #e74c3c; }
+    .stat-summary.clear { color: #7f8c8d; }
   `]
 })
 export class PlayerCardComponent {

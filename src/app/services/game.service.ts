@@ -302,6 +302,7 @@ export class GameService {
         // Auto-start clock if not running
         if (!this.isClockRunning()) {
             this.isClockRunning.set(true);
+            this.clockStartTime = Date.now() - (this.gameElapsedTime() * 1000);
         }
 
         this.players.update(players => players.map(p => {
@@ -319,6 +320,12 @@ export class GameService {
     }
 
     decrementStat(playerId: string, stat: 'plus' | 'minus' | 'clear') {
+        // Auto-start clock if not running
+        if (!this.isClockRunning()) {
+            this.isClockRunning.set(true);
+            this.clockStartTime = Date.now() - (this.gameElapsedTime() * 1000);
+        }
+
         this.players.update(players => players.map(p => {
             if (p.id === playerId && p.stats[stat] > 0) {
                 return {

@@ -24,8 +24,12 @@ import { Player } from '../../models/player.model';
              [style.top.%]="player.position.y"
              [class.selected]="selectedPlayer()?.id === player.id"
              [class.dragging]="draggingPlayerId === player.id"
+             [class.drop-target]="isDragOver"
              (mousedown)="onDragStart($event, player)"
-             (click)="selectPlayer(player)">
+             (click)="selectPlayer(player)"
+             (dragover)="onDragOver($event)"
+             (dragleave)="onDragLeave($event)"
+             (drop)="onDrop($event, player)">
           <app-player-card 
             [player]="player"
             (action)="handleAction(player.id, $event)"
@@ -122,6 +126,10 @@ import { Player } from '../../models/player.model';
       border: 2px solid yellow;
       box-shadow: 0 0 10px yellow;
     }
+    .player-position.drop-target ::ng-deep .player-card {
+      border: 3px dashed #3498db;
+      background: rgba(52, 152, 219, 0.1);
+    }
   `]
 })
 export class FieldComponent {
@@ -134,6 +142,7 @@ export class FieldComponent {
   dragStartX = 0;
   dragStartY = 0;
   fieldRect: DOMRect | null = null;
+  isDragOver = false;
 
   constructor(public gameService: GameService, private elementRef: ElementRef) { }
 
@@ -148,6 +157,31 @@ export class FieldComponent {
       this.gameService.decrementStat(playerId, stat);
     } else {
       this.gameService.incrementStat(playerId, action as 'plus' | 'minus' | 'clear');
+    }
+  }
+
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = true;
+    event.dataTransfer!.dropEffect = 'move';
+  }
+
+  onDragLeave(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+  }
+
+  onDrop(event: DragEvent, fieldPlayer: Player) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+
+    const benchPlayerId = event.dataTransfer!.getData('playerId');
+    if (benchPlayerId && benchPlayerId !== fieldPlayer.id) {
+      // Perform substitution
+      this.gameService.substitute(fieldPlayer.id, benchPlayerId);
     }
   }
 

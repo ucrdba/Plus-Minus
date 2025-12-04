@@ -12,12 +12,16 @@ import { Player } from '../../models/player.model';
     <div class="bench-container">
       <h3>Substitutes</h3>
       <div class="bench-list">
-        <app-player-card 
-          *ngFor="let player of benchPlayers()" 
-          [player]="player"
-          (select)="selectPlayer(player)"
-          (nameChange)="gameService.updatePlayerName(player.id, $event)">
-        </app-player-card>
+        <div *ngFor="let player of benchPlayers()" 
+             class="draggable-player"
+             draggable="true"
+             (dragstart)="onDragStart($event, player)">
+          <app-player-card 
+            [player]="player"
+            (select)="selectPlayer(player)"
+            (nameChange)="gameService.updatePlayerName(player.id, $event)">
+          </app-player-card>
+        </div>
       </div>
     </div>
   `,
@@ -40,6 +44,12 @@ import { Player } from '../../models/player.model';
       flex-direction: column;
       gap: 10px;
     }
+    .draggable-player {
+      cursor: move;
+    }
+    .draggable-player:active {
+      opacity: 0.5;
+    }
   `]
 })
 export class BenchComponent {
@@ -55,5 +65,10 @@ export class BenchComponent {
 
   selectPlayer(player: Player) {
     this.playerSelected.emit(player);
+  }
+
+  onDragStart(event: DragEvent, player: Player) {
+    event.dataTransfer!.effectAllowed = 'move';
+    event.dataTransfer!.setData('playerId', player.id);
   }
 }
