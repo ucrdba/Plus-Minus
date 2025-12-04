@@ -209,7 +209,9 @@ export class PlayerCardComponent {
   getPercentage(): number {
     const plus = this.player.stats.plus;
     const minus = this.player.stats.minus;
-    if (minus === 0 && plus === 0) return 100;
+    const clear = this.player.stats.clear;
+    if (plus === 0 && minus === 0 && clear === 0) return 0;
+    if (minus === 0 && plus === 0) return 0;
     if (minus === 0) return 100;
     return Math.round((plus / (plus + minus)) * 100);
   }

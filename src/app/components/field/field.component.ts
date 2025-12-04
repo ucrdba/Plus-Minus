@@ -54,14 +54,14 @@ import { Player } from '../../models/player.model';
       max-width: 1200px;
       aspect-ratio: 16 / 9;
       min-height: 400px;
-      background-color: #4CAF50;
+      background-color: #81C784;
       background-image: 
         repeating-linear-gradient(
           to right,
-          #4CAF50,
-          #4CAF50 10%,
-          #43A047 10%,
-          #43A047 20%
+          #81C784,
+          #81C784 10%,
+          #66BB6A 10%,
+          #66BB6A 20%
         );
       position: relative;
       border: 4px solid rgba(255,255,255,0.8);

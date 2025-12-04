@@ -61,6 +61,7 @@ export class GameService {
     totalScore = computed(() => {
         const plus = this.totalPlus();
         const minus = this.totalMinus();
+        if (plus === 0 && minus === 0) return 0;
         if (minus === 0) return 100;
         return Math.round((plus / (plus + minus)) * 100);
     });

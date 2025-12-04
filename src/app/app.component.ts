@@ -5,17 +5,19 @@ import { FieldComponent } from './components/field/field.component';
 import { BenchComponent } from './components/bench/bench.component';
 import { StartersComponent } from './components/starters/starters.component';
 import { RosterModalComponent } from './components/roster-modal/roster-modal.component';
+import { ReportModalComponent } from './components/report-modal/report-modal.component';
 import { Player } from './models/player.model';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FieldComponent, BenchComponent, StartersComponent, RosterModalComponent],
+  imports: [CommonModule, FieldComponent, BenchComponent, StartersComponent, RosterModalComponent, ReportModalComponent],
   template: `
     <div class="app-container">
       <header>
         <h1>Soccer Stats Tracker</h1>
         <button class="manage-roster-btn" (click)="showRosterModal = true">Manage Roster</button>
+        <button class="manage-roster-btn" (click)="showReportModal = true">View Report</button>
         <div class="scoreboard">
           <div class="score-item">
             <span class="label">Total Score</span>
@@ -70,6 +72,7 @@ import { Player } from './models/player.model';
       </div>
 
       <app-roster-modal *ngIf="showRosterModal" (close)="showRosterModal = false"></app-roster-modal>
+      <app-report-modal *ngIf="showReportModal"></app-report-modal>
     </div>
   `,
   styles: [`
@@ -192,10 +195,16 @@ export class AppComponent {
   selectedBenchPlayer: Player | null = null;
   showBench = true;
   showRosterModal = false;
+  showReportModal = false;
 
   pendingSub: { field: Player, bench: Player } | null = null;
 
-  constructor(public gameService: GameService) { }
+  constructor(public gameService: GameService) {
+    // Listen for report close event
+    window.addEventListener('closeReport', () => {
+      this.showReportModal = false;
+    });
+  }
 
   onFieldPlayerSelected(player: Player) {
     this.selectedFieldPlayer = player;
