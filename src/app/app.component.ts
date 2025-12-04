@@ -9,12 +9,13 @@ import { ReportModalComponent } from './components/report-modal/report-modal.com
 import { GameInfoModalComponent } from './components/game-info-modal/game-info-modal.component';
 import { SaveGameModalComponent } from './components/save-game-modal/save-game-modal.component';
 import { GameHistoryModalComponent } from './components/game-history-modal/game-history-modal.component';
+import { ImportRosterModalComponent } from './components/import-roster-modal/import-roster-modal.component';
 import { Player } from './models/player.model';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FieldComponent, BenchComponent, StartersComponent, RosterModalComponent, ReportModalComponent, GameInfoModalComponent, SaveGameModalComponent, GameHistoryModalComponent],
+  imports: [CommonModule, FieldComponent, BenchComponent, StartersComponent, RosterModalComponent, ImportRosterModalComponent, ReportModalComponent, GameInfoModalComponent, SaveGameModalComponent, GameHistoryModalComponent],
   template: `
     <div class="app-container">
       <header>
@@ -34,6 +35,7 @@ import { Player } from './models/player.model';
         </div>
         <button class="manage-roster-btn" (click)="showGameInfoModal = true">Game Info</button>
         <button class="manage-roster-btn" (click)="showRosterModal = true">Manage Roster</button>
+        <button class="manage-roster-btn" (click)="showImportModal = true">Import Roster</button>
         <button class="manage-roster-btn" (click)="showReportModal = true">View Report</button>
         <button class="manage-roster-btn" (click)="showHistoryModal = true">Game History</button>
         <div class="scoreboard">
@@ -99,6 +101,7 @@ import { Player } from './models/player.model';
       </div>
 
       <app-roster-modal *ngIf="showRosterModal" (close)="showRosterModal = false"></app-roster-modal>
+      <app-import-roster-modal *ngIf="showImportModal" (close)="showImportModal = false"></app-import-roster-modal>
       <app-report-modal *ngIf="showReportModal"></app-report-modal>
       <app-game-info-modal *ngIf="showGameInfoModal" (close)="showGameInfoModal = false"></app-game-info-modal>
       <app-save-game-modal *ngIf="showSaveGameModal" (close)="showSaveGameModal = false"></app-save-game-modal>
@@ -305,6 +308,7 @@ export class AppComponent {
   selectedBenchPlayer: Player | null = null;
   showBench = true;
   showRosterModal = false;
+  showImportModal = false;
   showReportModal = false;
   showGameInfoModal = false;
   showSaveGameModal = false;

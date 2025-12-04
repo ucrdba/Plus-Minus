@@ -363,6 +363,28 @@ export class GameService {
         this.saveRoster();
     }
 
+    importRoster(importedPlayers: { name: string, position?: string }[]) {
+        this.players.update(currentPlayers => {
+            // Create a copy of current players to modify
+            const updatedPlayers = [...currentPlayers];
+
+            // Fill slots with imported data
+            for (let i = 0; i < Math.min(updatedPlayers.length, importedPlayers.length); i++) {
+                updatedPlayers[i] = {
+                    ...updatedPlayers[i],
+                    name: importedPlayers[i].name
+                };
+            }
+
+            // If there are fewer imported players than slots, we could clear the remaining ones or leave them.
+            // For now, let's leave them as is or maybe set them to "Empty"? 
+            // Let's just update the ones we have data for.
+
+            return updatedPlayers;
+        });
+        this.saveRoster();
+    }
+
     toggleClock() {
         const wasRunning = this.isClockRunning();
         this.isClockRunning.set(!wasRunning);
