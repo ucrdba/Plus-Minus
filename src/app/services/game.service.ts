@@ -34,13 +34,36 @@ export class GameService {
         { id: '22', name: 'Sub 11', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 } },
     ];
 
-    players = signal<Player[]>(this.initialPlayers);
+    private readonly STORAGE_KEY = 'soccer-stats-roster';
+
+    players = signal<Player[]>(this.loadRoster());
+
+    private loadRoster(): Player[] {
+        const saved = localStorage.getItem(this.STORAGE_KEY);
+        if (saved) {
+            try {
+                return JSON.parse(saved);
+            } catch (e) {
+                console.error('Failed to load roster', e);
+            }
+        }
+        return this.initialPlayers;
+    }
+
+    private saveRoster() {
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.players()));
+    }
 
     totalPlus = computed(() => this.players().reduce((acc, p) => acc + p.stats.plus, 0));
     totalMinus = computed(() => this.players().reduce((acc, p) => acc + p.stats.minus, 0));
     totalClear = computed(() => this.players().reduce((acc, p) => acc + p.stats.clear, 0));
 
-    totalScore = computed(() => this.totalPlus() - this.totalMinus());
+    totalScore = computed(() => {
+        const plus = this.totalPlus();
+        const minus = this.totalMinus();
+        if (minus === 0) return 100;
+        return Math.round((plus / (plus + minus)) * 100);
+    });
     totalTouches = computed(() => this.totalPlus() + this.totalMinus() + this.totalClear());
 
     incrementStat(playerId: string, stat: 'plus' | 'minus' | 'clear') {
@@ -78,6 +101,7 @@ export class GameService {
                 return p;
             });
         });
+        this.saveRoster();
     }
 
     updatePlayerName(playerId: string, name: string) {
@@ -87,5 +111,21 @@ export class GameService {
             }
             return p;
         }));
+        this.saveRoster();
+    }
+
+    updatePlayerPosition(playerId: string, position: { x: number, y: number }) {
+        this.players.update(players => players.map(p => {
+            if (p.id === playerId) {
+                return { ...p, position };
+            }
+            return p;
+        }));
+        this.saveRoster();
+    }
+
+    resetRoster() {
+        this.players.set(this.initialPlayers);
+        this.saveRoster();
     }
 }

@@ -1,4 +1,4 @@
-import { Component, signal, computed, Output, EventEmitter } from '@angular/core';
+import { Component, signal, computed, Output, EventEmitter, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { GameService } from '../../services/game.service';
 import { PlayerCardComponent } from '../player-card/player-card.component';
@@ -10,7 +10,7 @@ import { Player } from '../../models/player.model';
   imports: [CommonModule, PlayerCardComponent],
   template: `
     <div class="field-container">
-      <div class="field">
+      <div class="field" #fieldElement>
         <!-- Field Markings -->
         <div class="center-circle"></div>
         <div class="center-line"></div>
@@ -23,6 +23,8 @@ import { Player } from '../../models/player.model';
              [style.left.%]="player.position.x"
              [style.top.%]="player.position.y"
              [class.selected]="selectedPlayer()?.id === player.id"
+             [class.dragging]="draggingPlayerId === player.id"
+             (mousedown)="onDragStart($event, player)"
              (click)="selectPlayer(player)">
           <app-player-card 
             [player]="player"
@@ -40,13 +42,18 @@ import { Player } from '../../models/player.model';
     }
     .field-container {
       width: 100%;
-      height: 600px;
+      height: 100%;
       padding: 20px;
       box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .field {
       width: 100%;
-      height: 100%;
+      max-width: 1200px;
+      aspect-ratio: 16 / 9;
+      min-height: 400px;
       background-color: #4CAF50;
       background-image: 
         repeating-linear-gradient(
@@ -97,8 +104,13 @@ import { Player } from '../../models/player.model';
     .player-position {
       position: absolute;
       transform: translate(-50%, -50%);
-      transition: all 0.5s ease;
+      transition: none;
       z-index: 10;
+      cursor: move;
+    }
+    .player-position.dragging {
+      z-index: 100;
+      opacity: 0.8;
     }
     .player-position.selected {
       z-index: 20;
@@ -115,10 +127,67 @@ export class FieldComponent {
 
   fieldPlayers = computed(() => this.gameService.players().filter(p => p.isOnField));
 
-  constructor(public gameService: GameService) { }
+  draggingPlayerId: string | null = null;
+  dragStartX = 0;
+  dragStartY = 0;
+  fieldRect: DOMRect | null = null;
+
+  constructor(public gameService: GameService, private elementRef: ElementRef) { }
 
   selectPlayer(player: Player) {
     this.selectedPlayer.set(player);
     this.playerSelected.emit(player);
+  }
+
+  onDragStart(event: MouseEvent, player: Player) {
+    // Prevent drag if clicking on buttons
+    const target = event.target as HTMLElement;
+    if (target.tagName === 'BUTTON' || target.tagName === 'INPUT') {
+      return;
+    }
+
+    event.preventDefault();
+    this.draggingPlayerId = player.id;
+    this.dragStartX = event.clientX;
+    this.dragStartY = event.clientY;
+
+    // Get field bounds
+    const fieldElement = this.elementRef.nativeElement.querySelector('.field');
+    if (fieldElement) {
+      this.fieldRect = fieldElement.getBoundingClientRect();
+    }
+
+    // Add global listeners
+    const onMouseMove = (e: MouseEvent) => this.onDragMove(e, player);
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+      this.draggingPlayerId = null;
+    };
+
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  }
+
+  onDragMove(event: MouseEvent, player: Player) {
+    if (!this.fieldRect) return;
+
+    // Calculate position relative to field
+    const x = event.clientX - this.fieldRect.left;
+    const y = event.clientY - this.fieldRect.top;
+
+    // Convert to percentage
+    let percentX = (x / this.fieldRect.width) * 100;
+    let percentY = (y / this.fieldRect.height) * 100;
+
+    // Clamp to field bounds
+    percentX = Math.max(0, Math.min(100, percentX));
+    percentY = Math.max(0, Math.min(100, percentY));
+
+    // Update position
+    this.gameService.updatePlayerPosition(player.id, {
+      x: percentX,
+      y: percentY
+    });
   }
 }

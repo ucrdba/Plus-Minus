@@ -3,20 +3,23 @@ import { CommonModule } from '@angular/common';
 import { GameService } from './services/game.service';
 import { FieldComponent } from './components/field/field.component';
 import { BenchComponent } from './components/bench/bench.component';
+import { StartersComponent } from './components/starters/starters.component';
+import { RosterModalComponent } from './components/roster-modal/roster-modal.component';
 import { Player } from './models/player.model';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FieldComponent, BenchComponent],
+  imports: [CommonModule, FieldComponent, BenchComponent, StartersComponent, RosterModalComponent],
   template: `
     <div class="app-container">
       <header>
         <h1>Soccer Stats Tracker</h1>
+        <button class="manage-roster-btn" (click)="showRosterModal = true">Manage Roster</button>
         <div class="scoreboard">
           <div class="score-item">
             <span class="label">Total Score</span>
-            <span class="value">{{ gameService.totalScore() }}</span>
+            <span class="value">{{ gameService.totalScore() }}%</span>
           </div>
           <div class="score-item">
             <span class="label">Total Touches</span>
@@ -36,15 +39,18 @@ import { Player } from './models/player.model';
           </div>
         </div>
         <button class="toggle-bench" (click)="toggleBench()">
-          {{ showBench ? 'Hide Subs' : 'Show Subs' }}
+          {{ showBench ? 'Hide Players' : 'Show Players' }}
         </button>
       </header>
 
       <main>
+        <div class="side-panel" *ngIf="showBench">
+          <app-starters></app-starters>
+        </div>
         <div class="field-area" [class.full-width]="!showBench">
           <app-field (playerSelected)="onFieldPlayerSelected($event)"></app-field>
         </div>
-        <div class="bench-area" *ngIf="showBench">
+        <div class="side-panel" *ngIf="showBench">
           <app-bench (playerSelected)="onBenchPlayerSelected($event)"></app-bench>
         </div>
       </main>
@@ -62,6 +68,8 @@ import { Player } from './models/player.model';
           </div>
         </div>
       </div>
+
+      <app-roster-modal *ngIf="showRosterModal" (close)="showRosterModal = false"></app-roster-modal>
     </div>
   `,
   styles: [`
@@ -93,6 +101,19 @@ import { Player } from './models/player.model';
     .toggle-bench:hover {
       background: rgba(255,255,255,0.3);
     }
+    .manage-roster-btn {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: white;
+      padding: 6px 12px;
+      font-size: 0.9em;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .manage-roster-btn:hover {
+      background: rgba(255,255,255,0.3);
+    }
     h1 { margin: 0; font-size: 1.5em; }
     .scoreboard {
       display: flex;
@@ -113,6 +134,7 @@ import { Player } from './models/player.model';
       padding: 20px;
       gap: 20px;
       overflow: hidden;
+      min-height: 0;
     }
     .field-area {
       flex: 3;
@@ -124,7 +146,7 @@ import { Player } from './models/player.model';
     .field-area.full-width {
       flex: 1;
     }
-    .bench-area {
+    .side-panel {
       flex: 1;
       min-width: 200px;
     }
@@ -169,6 +191,7 @@ export class AppComponent {
   selectedFieldPlayer: Player | null = null;
   selectedBenchPlayer: Player | null = null;
   showBench = true;
+  showRosterModal = false;
 
   pendingSub: { field: Player, bench: Player } | null = null;
 

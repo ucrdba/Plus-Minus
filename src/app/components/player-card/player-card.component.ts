@@ -7,7 +7,12 @@ import { Player } from '../../models/player.model';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="player-card" [class.bench]="!player.isOnField" (click)="select.emit(player)">
+    <div class="player-card" 
+         [class.bench]="!player.isOnField" 
+         [class.border-red]="player.isOnField && getPercentage() < 50"
+         [class.border-yellow]="player.isOnField && getPercentage() >= 50 && getPercentage() <= 70"
+         [class.border-green]="player.isOnField && getPercentage() > 70"
+         (click)="select.emit(player)">
       <div class="name-container">
         <div class="name" *ngIf="!isEditing" (dblclick)="startEditing($event)" title="Double click to edit">{{ player.name }}</div>
         <input *ngIf="isEditing" 
@@ -73,6 +78,15 @@ import { Player } from '../../models/player.model';
       justify-content: space-between;
       align-items: center;
       background: white;
+    }
+    .border-red {
+      border: 3px solid #e74c3c !important;
+    }
+    .border-yellow {
+      border: 3px solid #f39c12 !important;
+    }
+    .border-green {
+      border: 3px solid #27ae60 !important;
     }
     .name {
       font-weight: 700;
@@ -190,5 +204,13 @@ export class PlayerCardComponent {
     if (newName && newName !== this.player.name) {
       this.nameChange.emit(newName);
     }
+  }
+
+  getPercentage(): number {
+    const plus = this.player.stats.plus;
+    const minus = this.player.stats.minus;
+    if (minus === 0 && plus === 0) return 100;
+    if (minus === 0) return 100;
+    return Math.round((plus / (plus + minus)) * 100);
   }
 }
