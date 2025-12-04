@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Player } from '../../models/player.model';
+import { GameService } from '../../services/game.service';
 
 @Component({
   selector: 'app-player-card',
@@ -14,7 +15,9 @@ import { Player } from '../../models/player.model';
          [class.border-green]="player.isOnField && getPercentage() > 70"
          (click)="select.emit(player)">
       <div class="name-container">
-        <div class="name" *ngIf="!isEditing" (dblclick)="startEditing($event)" title="Double click to edit">{{ player.name }}</div>
+        <div class="name" *ngIf="!isEditing" (dblclick)="startEditing($event)" title="Double click to edit">
+          {{ player.name }}<span class="position-number"> ({{ getPositionDisplay() }})</span>
+        </div>
         <input *ngIf="isEditing" 
                [value]="player.name" 
                (blur)="saveName($event)" 
@@ -103,6 +106,11 @@ import { Player } from '../../models/player.model';
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .position-number {
+      font-weight: 500;
+      color: #7f8c8d;
+      font-size: 0.9em;
     }
     .name-input {
       width: 100%;
@@ -211,6 +219,16 @@ export class PlayerCardComponent {
   @Output() nameChange = new EventEmitter<string>();
 
   isEditing = false;
+
+  constructor(public gameService: GameService) { }
+
+  getPositionDisplay(): string {
+    const useNumbers = this.gameService.useNumericPositions();
+    if (useNumbers && this.player.positionNumber) {
+      return this.player.positionNumber;
+    }
+    return this.player.positionLabel || '';
+  }
 
   onAction(event: Event, type: 'plus' | 'minus' | 'clear' | 'decrement-plus' | 'decrement-minus' | 'decrement-clear') {
     event.stopPropagation();

@@ -237,7 +237,7 @@ export class GameService {
                         name: useNumbers ? (initial.positionNumber || initial.name) : (initial.positionLabel || initial.name),
                         stats: { plus: 0, minus: 0, clear: 0 },
                         playingTime: 0,
-                        fieldStartTime: initial.isOnField ? Date.now() : undefined
+                        fieldStartTime: undefined // Don't set until clock starts
                     };
                 }
                 return p;
@@ -303,6 +303,15 @@ export class GameService {
         if (!this.isClockRunning()) {
             this.isClockRunning.set(true);
             this.clockStartTime = Date.now() - (this.gameElapsedTime() * 1000);
+
+            // Set fieldStartTime for all players currently on field
+            const now = Date.now();
+            this.players.update(players => players.map(p => {
+                if (p.isOnField && !p.fieldStartTime) {
+                    return { ...p, fieldStartTime: now };
+                }
+                return p;
+            }));
         }
 
         this.players.update(players => players.map(p => {
@@ -324,6 +333,15 @@ export class GameService {
         if (!this.isClockRunning()) {
             this.isClockRunning.set(true);
             this.clockStartTime = Date.now() - (this.gameElapsedTime() * 1000);
+
+            // Set fieldStartTime for all players currently on field
+            const now = Date.now();
+            this.players.update(players => players.map(p => {
+                if (p.isOnField && !p.fieldStartTime) {
+                    return { ...p, fieldStartTime: now };
+                }
+                return p;
+            }));
         }
 
         this.players.update(players => players.map(p => {
@@ -449,6 +467,15 @@ export class GameService {
         if (!wasRunning) {
             // Starting clock
             this.clockStartTime = Date.now() - (this.gameElapsedTime() * 1000);
+
+            // Set fieldStartTime for all players currently on field
+            const now = Date.now();
+            this.players.update(players => players.map(p => {
+                if (p.isOnField && !p.fieldStartTime) {
+                    return { ...p, fieldStartTime: now };
+                }
+                return p;
+            }));
         }
     }
 

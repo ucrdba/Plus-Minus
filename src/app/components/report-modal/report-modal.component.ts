@@ -39,13 +39,34 @@ interface PlayerReport {
           <thead>
             <tr>
               <th>Rank</th>
-              <th>Player</th>
-              <th>Score %</th>
-              <th>Time</th>
-              <th>Touches</th>
-              <th>Plus (+)</th>
-              <th>Minus (-)</th>
-              <th>Clear (C)</th>
+              <th class="sortable" (click)="sortBy('name')">
+                Player 
+                <span class="sort-indicator" *ngIf="sortColumn === 'name'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+              </th>
+              <th class="sortable" (click)="sortBy('percentage')">
+                Score % 
+                <span class="sort-indicator" *ngIf="sortColumn === 'percentage'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+              </th>
+              <th class="sortable" (click)="sortBy('playingTime')">
+                Time 
+                <span class="sort-indicator" *ngIf="sortColumn === 'playingTime'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+              </th>
+              <th class="sortable" (click)="sortBy('totalTouches')">
+                Touches 
+                <span class="sort-indicator" *ngIf="sortColumn === 'totalTouches'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+              </th>
+              <th class="sortable" (click)="sortBy('plus')">
+                Plus (+) 
+                <span class="sort-indicator" *ngIf="sortColumn === 'plus'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+              </th>
+              <th class="sortable" (click)="sortBy('minus')">
+                Minus (-) 
+                <span class="sort-indicator" *ngIf="sortColumn === 'minus'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+              </th>
+              <th class="sortable" (click)="sortBy('clear')">
+                Clear (C) 
+                <span class="sort-indicator" *ngIf="sortColumn === 'clear'">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -205,31 +226,41 @@ interface PlayerReport {
     .close-btn:hover {
       background: #2980b9;
     }
+    .sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    .sortable:hover {
+      background: #2c3e50;
+    }
+    .sort-indicator {
+      margin-left: 5px;
+      font-size: 0.8em;
+    }
   `]
 })
 export class ReportModalComponent {
-  sortedPlayers: PlayerReport[] = [];
+  constructor(public gameService: GameService) { }
 
-  constructor(public gameService: GameService) {
-    this.generateReport();
-  }
+  sortColumn: keyof PlayerReport = 'percentage';
+  sortDirection: 'asc' | 'desc' = 'desc';
 
-  generateReport() {
-    const players = this.gameService.players();
-
-    this.sortedPlayers = players.map(player => {
+  get sortedPlayers(): PlayerReport[] {
+    const players = this.gameService.players().map(player => {
       const plus = player.stats.plus;
       const minus = player.stats.minus;
       const clear = player.stats.clear;
       const totalTouches = plus + minus + clear;
 
       let percentage = 0;
-      if (totalTouches === 0) {
-        percentage = 0;
-      } else if (minus === 0) {
-        percentage = 100;
-      } else {
-        percentage = Math.round((plus / (plus + minus)) * 100);
+      if (totalTouches > 0) {
+        if (minus === 0 && plus === 0) {
+          percentage = 0;
+        } else if (minus === 0) {
+          percentage = 100;
+        } else {
+          percentage = Math.round((plus / (plus + minus)) * 100);
+        }
       }
 
       return {
@@ -241,13 +272,42 @@ export class ReportModalComponent {
         clear,
         playingTime: player.playingTime || 0
       };
-    }).sort((a, b) => {
-      // Sort by percentage descending, then by total touches descending
-      if (b.percentage !== a.percentage) {
-        return b.percentage - a.percentage;
-      }
-      return b.totalTouches - a.totalTouches;
     });
+
+    // Sort based on current sort column and direction
+    return players.sort((a, b) => {
+      let aVal = a[this.sortColumn];
+      let bVal = b[this.sortColumn];
+
+      // Handle string comparison for name
+      if (this.sortColumn === 'name') {
+        aVal = (aVal as string).toLowerCase();
+        bVal = (bVal as string).toLowerCase();
+        if (this.sortDirection === 'asc') {
+          return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+        } else {
+          return aVal > bVal ? -1 : aVal < bVal ? 1 : 0;
+        }
+      }
+
+      // Numeric comparison
+      if (this.sortDirection === 'asc') {
+        return (aVal as number) - (bVal as number);
+      } else {
+        return (bVal as number) - (aVal as number);
+      }
+    });
+  }
+
+  sortBy(column: keyof PlayerReport) {
+    if (this.sortColumn === column) {
+      // Toggle direction if clicking same column
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      // New column - default to descending for numbers, ascending for name
+      this.sortColumn = column;
+      this.sortDirection = column === 'name' ? 'asc' : 'desc';
+    }
   }
 
   close() {
