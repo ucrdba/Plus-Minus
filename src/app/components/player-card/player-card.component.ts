@@ -25,19 +25,19 @@ import { Player } from '../../models/player.model';
       
       <div class="stats-row" *ngIf="player.isOnField">
         <div class="stat-group">
-          <span class="label">Plus</span>
+          <span class="label" (click)="onAction($event, 'decrement-plus')" title="Click to decrease">Plus</span>
           <span class="value plus">{{ player.stats.plus }}</span>
           <button class="btn-plus" (click)="onAction($event, 'plus')">+</button>
         </div>
         
         <div class="stat-group">
-          <span class="label">Minus</span>
+          <span class="label" (click)="onAction($event, 'decrement-minus')" title="Click to decrease">Minus</span>
           <span class="value minus">{{ player.stats.minus }}</span>
           <button class="btn-minus" (click)="onAction($event, 'minus')">-</button>
         </div>
         
         <div class="stat-group">
-          <span class="label">Clear</span>
+          <span class="label" (click)="onAction($event, 'decrement-clear')" title="Click to decrease">Clear</span>
           <span class="value">{{ player.stats.clear }}</span>
           <button class="btn-clear" (click)="onAction($event, 'clear')">C</button>
         </div>
@@ -129,6 +129,11 @@ import { Player } from '../../models/player.model';
       color: #95a5a6;
       font-weight: 600;
       margin-bottom: 1px;
+      cursor: pointer;
+    }
+    .label:hover {
+      color: #7f8c8d;
+      text-decoration: underline;
     }
     .value {
       font-weight: 800;
@@ -176,14 +181,14 @@ import { Player } from '../../models/player.model';
 })
 export class PlayerCardComponent {
   @Input() player!: Player;
-  @Output() action = new EventEmitter<'plus' | 'minus' | 'clear'>();
+  @Output() action = new EventEmitter<'plus' | 'minus' | 'clear' | 'decrement-plus' | 'decrement-minus' | 'decrement-clear'>();
   @Output() select = new EventEmitter<Player>();
 
   @Output() nameChange = new EventEmitter<string>();
 
   isEditing = false;
 
-  onAction(event: Event, type: 'plus' | 'minus' | 'clear') {
+  onAction(event: Event, type: 'plus' | 'minus' | 'clear' | 'decrement-plus' | 'decrement-minus' | 'decrement-clear') {
     event.stopPropagation();
     this.action.emit(type);
   }

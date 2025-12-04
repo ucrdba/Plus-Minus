@@ -28,7 +28,7 @@ import { Player } from '../../models/player.model';
              (click)="selectPlayer(player)">
           <app-player-card 
             [player]="player"
-            (action)="gameService.incrementStat(player.id, $event)"
+            (action)="handleAction(player.id, $event)"
             (nameChange)="gameService.updatePlayerName(player.id, $event)">
           </app-player-card>
         </div>
@@ -137,6 +137,15 @@ export class FieldComponent {
   selectPlayer(player: Player) {
     this.selectedPlayer.set(player);
     this.playerSelected.emit(player);
+  }
+
+  handleAction(playerId: string, action: 'plus' | 'minus' | 'clear' | 'decrement-plus' | 'decrement-minus' | 'decrement-clear') {
+    if (action.startsWith('decrement-')) {
+      const stat = action.replace('decrement-', '') as 'plus' | 'minus' | 'clear';
+      this.gameService.decrementStat(playerId, stat);
+    } else {
+      this.gameService.incrementStat(playerId, action as 'plus' | 'minus' | 'clear');
+    }
   }
 
   onDragStart(event: MouseEvent, player: Player) {

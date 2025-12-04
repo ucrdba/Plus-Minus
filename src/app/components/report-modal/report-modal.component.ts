@@ -43,9 +43,9 @@ interface PlayerReport {
               <th>Score %</th>
               <th>Time</th>
               <th>Touches</th>
-              <th>Plus</th>
-              <th>Minus</th>
-              <th>Clear</th>
+              <th>Plus (+)</th>
+              <th>Minus (-)</th>
+              <th>Clear (C)</th>
             </tr>
           </thead>
           <tbody>
@@ -60,7 +60,7 @@ interface PlayerReport {
                 {{ player.percentage }}%
               </td>
               <td class="time">{{ formatTime(player.playingTime) }}</td>
-              <td>{{ player.totalTouches }}</td>
+              <td class="touches">{{ player.totalTouches }}</td>
               <td class="plus">{{ player.plus }}</td>
               <td class="minus">{{ player.minus }}</td>
               <td class="clear">{{ player.clear }}</td>
@@ -170,11 +170,20 @@ interface PlayerReport {
     .percentage.good { color: #27ae60; }
     .percentage.average { color: #f39c12; }
     .percentage.poor { color: #e74c3c; }
-    .plus { color: #27ae60; text-align: center; }
-    .minus { color: #e74c3c; text-align: center; }
-    .clear { color: #95a5a6; text-align: center; }
+    .time {
+      font-family: monospace;
+      color: #555;
+    }
+    .touches {
+      font-weight: 600;
+      color: #2c3e50;
+    }
+    .plus { color: #27ae60; text-align: center; font-weight: 600; }
+    .minus { color: #e74c3c; text-align: center; font-weight: 600; }
+    .clear { color: #95a5a6; text-align: center; font-weight: 600; }
     td {
       text-align: center;
+      padding: 12px 8px;
     }
     .actions {
       display: flex;

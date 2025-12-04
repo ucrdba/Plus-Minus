@@ -285,6 +285,21 @@ export class GameService {
         }));
     }
 
+    decrementStat(playerId: string, stat: 'plus' | 'minus' | 'clear') {
+        this.players.update(players => players.map(p => {
+            if (p.id === playerId && p.stats[stat] > 0) {
+                return {
+                    ...p,
+                    stats: {
+                        ...p.stats,
+                        [stat]: p.stats[stat] - 1
+                    }
+                };
+            }
+            return p;
+        }));
+    }
+
     substitute(fieldPlayerId: string, benchPlayerId: string) {
         this.players.update(players => {
             const fieldPlayer = players.find(p => p.id === fieldPlayerId);
