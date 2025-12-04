@@ -9,30 +9,30 @@ export class GameService {
     // Initial Mock Data
     private initialPlayers: Player[] = [
         // Field Players (11) - 4-4-2 Formation
-        { id: '1', name: 'GK', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 5, y: 50 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '2', name: 'LB', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 25, y: 15 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '3', name: 'CB 1', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 20, y: 38 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '4', name: 'CB 2', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 20, y: 62 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '5', name: 'RB', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 25, y: 85 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '6', name: 'LM', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 50, y: 15 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '7', name: 'CM 1', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 45, y: 38 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '8', name: 'CM 2', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 45, y: 62 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '9', name: 'RM', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 50, y: 85 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '10', name: 'ST 1', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 75, y: 35 }, playingTime: 0, fieldStartTime: Date.now() },
-        { id: '11', name: 'ST 2', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 75, y: 65 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '1', name: 'GK', positionLabel: 'GK', positionNumber: '1', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 5, y: 50 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '2', name: 'LB', positionLabel: 'LB', positionNumber: '2', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 25, y: 15 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '3', name: 'CB 1', positionLabel: 'CB 1', positionNumber: '3', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 20, y: 38 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '4', name: 'CB 2', positionLabel: 'CB 2', positionNumber: '4', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 20, y: 62 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '5', name: 'RB', positionLabel: 'RB', positionNumber: '5', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 25, y: 85 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '6', name: 'LM', positionLabel: 'LM', positionNumber: '6', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 50, y: 15 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '7', name: 'CM 1', positionLabel: 'CM 1', positionNumber: '7', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 45, y: 38 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '8', name: 'CM 2', positionLabel: 'CM 2', positionNumber: '8', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 45, y: 62 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '9', name: 'RM', positionLabel: 'RM', positionNumber: '9', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 50, y: 85 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '10', name: 'ST 1', positionLabel: 'ST 1', positionNumber: '10', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 75, y: 35 }, playingTime: 0, fieldStartTime: Date.now() },
+        { id: '11', name: 'ST 2', positionLabel: 'ST 2', positionNumber: '11', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: true, position: { x: 75, y: 65 }, playingTime: 0, fieldStartTime: Date.now() },
 
         // Substitutes (11)
-        { id: '12', name: 'Sub 1', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '13', name: 'Sub 2', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '14', name: 'Sub 3', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '15', name: 'Sub 4', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '16', name: 'Sub 5', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '17', name: 'Sub 6', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '18', name: 'Sub 7', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '19', name: 'Sub 8', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '20', name: 'Sub 9', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '21', name: 'Sub 10', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
-        { id: '22', name: 'Sub 11', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '12', name: 'Sub 1', positionLabel: 'Sub 1', positionNumber: '12', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '13', name: 'Sub 2', positionLabel: 'Sub 2', positionNumber: '13', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '14', name: 'Sub 3', positionLabel: 'Sub 3', positionNumber: '14', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '15', name: 'Sub 4', positionLabel: 'Sub 4', positionNumber: '15', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '16', name: 'Sub 5', positionLabel: 'Sub 5', positionNumber: '16', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '17', name: 'Sub 6', positionLabel: 'Sub 6', positionNumber: '17', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '18', name: 'Sub 7', positionLabel: 'Sub 7', positionNumber: '18', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '19', name: 'Sub 8', positionLabel: 'Sub 8', positionNumber: '19', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '20', name: 'Sub 9', positionLabel: 'Sub 9', positionNumber: '20', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '21', name: 'Sub 10', positionLabel: 'Sub 10', positionNumber: '21', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
+        { id: '22', name: 'Sub 11', positionLabel: 'Sub 11', positionNumber: '22', stats: { plus: 0, minus: 0, clear: 0 }, isOnField: false, position: { x: 0, y: 0 }, playingTime: 0 },
     ];
 
     private readonly STORAGE_KEY = 'soccer-stats-roster';
@@ -41,7 +41,28 @@ export class GameService {
     isClockRunning = signal<boolean>(false);
     opponent = signal<string>(this.loadOpponent());
     gameElapsedTime = signal<number>(0); // in seconds
+    useNumericPositions = signal<boolean>(false);
     private clockStartTime: number = 0;
+
+    togglePositionFormat() {
+        this.useNumericPositions.update(v => !v);
+        const useNumbers = this.useNumericPositions();
+
+        // Update names of players who haven't been customized
+        this.players.update(players => players.map(p => {
+            const initial = this.initialPlayers.find(ip => ip.id === p.id);
+            if (!initial) return p;
+
+            // Check if current name matches either the label or number (meaning it's a default)
+            if (p.name === initial.positionLabel || p.name === initial.positionNumber) {
+                return {
+                    ...p,
+                    name: useNumbers ? (initial.positionNumber || p.name) : (initial.positionLabel || p.name)
+                };
+            }
+            return p;
+        }));
+    }
 
     private loadRoster(): Player[] {
         const saved = localStorage.getItem(this.STORAGE_KEY);
@@ -204,12 +225,16 @@ export class GameService {
 
     clearCurrentGame() {
         // Reset all player stats, positions, field status, AND NAMES to initial defaults
+        // But respect the current position format mode (Numbers vs Labels)
+        const useNumbers = this.useNumericPositions();
+
         this.players.update(currentPlayers => {
             return currentPlayers.map(p => {
                 const initial = this.initialPlayers.find(ip => ip.id === p.id);
                 if (initial) {
                     return {
                         ...initial, // Resets Name, Position, Default isOnField
+                        name: useNumbers ? (initial.positionNumber || initial.name) : (initial.positionLabel || initial.name),
                         stats: { plus: 0, minus: 0, clear: 0 },
                         playingTime: 0,
                         fieldStartTime: initial.isOnField ? Date.now() : undefined
@@ -371,22 +396,39 @@ export class GameService {
         this.saveRoster();
     }
 
-    importRoster(importedPlayers: { name: string, position?: string }[]) {
+    importRoster(importedPlayers: { name: string, number?: string, position?: string }[]) {
         this.players.update(currentPlayers => {
             // Create a copy of current players to modify
             const updatedPlayers = [...currentPlayers];
 
-            // Fill slots with imported data
-            for (let i = 0; i < Math.min(updatedPlayers.length, importedPlayers.length); i++) {
-                updatedPlayers[i] = {
-                    ...updatedPlayers[i],
-                    name: importedPlayers[i].name
-                };
-            }
+            // Process each imported player
+            for (const importedPlayer of importedPlayers) {
+                if (importedPlayer.number) {
+                    // If a number is provided, find the player with matching ID or positionNumber
+                    const targetIndex = updatedPlayers.findIndex(p =>
+                        p.id === importedPlayer.number || p.positionNumber === importedPlayer.number
+                    );
 
-            // If there are fewer imported players than slots, we could clear the remaining ones or leave them.
-            // For now, let's leave them as is or maybe set them to "Empty"? 
-            // Let's just update the ones we have data for.
+                    if (targetIndex !== -1) {
+                        updatedPlayers[targetIndex] = {
+                            ...updatedPlayers[targetIndex],
+                            name: importedPlayer.name
+                        };
+                    }
+                } else {
+                    // No number provided - fall back to sequential assignment
+                    // This handles the case where CSV is just a list of names
+                    const nextEmptyIndex = updatedPlayers.findIndex((p, idx) =>
+                        idx < importedPlayers.length
+                    );
+                    if (nextEmptyIndex !== -1) {
+                        updatedPlayers[nextEmptyIndex] = {
+                            ...updatedPlayers[nextEmptyIndex],
+                            name: importedPlayer.name
+                        };
+                    }
+                }
+            }
 
             return updatedPlayers;
         });

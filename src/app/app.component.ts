@@ -71,6 +71,9 @@ import { Player } from './models/player.model';
               <button class="action-btn toggle" (click)="toggleBench()">
                 {{ showBench ? '👁️ Hide Subs' : '👁️ Show Subs' }}
               </button>
+              <button class="action-btn toggle" (click)="gameService.togglePositionFormat()" title="Toggle Position Format">
+                {{ gameService.useNumericPositions() ? '🔤 ABC' : '🔢 #' }}
+              </button>
             </div>
           </div>
         </div>

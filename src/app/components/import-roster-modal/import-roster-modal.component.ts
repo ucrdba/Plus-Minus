@@ -4,10 +4,10 @@ import { GameService } from '../../services/game.service';
 import { Player } from '../../models/player.model';
 
 @Component({
-    selector: 'app-import-roster-modal',
-    standalone: true,
-    imports: [CommonModule],
-    template: `
+  selector: 'app-import-roster-modal',
+  standalone: true,
+  imports: [CommonModule],
+  template: `
     <div class="modal-overlay" (click)="closeModal()">
       <div class="modal-content" (click)="$event.stopPropagation()">
         <h2>Import Roster from CSV</h2>
@@ -55,7 +55,7 @@ import { Player } from '../../models/player.model';
       </div>
     </div>
   `,
-    styles: [`
+  styles: [`
     .modal-overlay {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
@@ -188,111 +188,129 @@ import { Player } from '../../models/player.model';
   `]
 })
 export class ImportRosterModalComponent {
-    @Output() close = new EventEmitter<void>();
+  @Output() close = new EventEmitter<void>();
 
-    selectedFile: File | null = null;
-    isDragActive = false;
-    previewPlayers: { name: string, position?: string }[] = [];
-    errorMessage = '';
+  selectedFile: File | null = null;
+  isDragActive = false;
+  previewPlayers: { name: string, number?: string, position?: string }[] = [];
+  errorMessage = '';
 
-    constructor(private gameService: GameService) { }
+  constructor(private gameService: GameService) { }
 
-    closeModal() {
-        this.close.emit();
+  closeModal() {
+    this.close.emit();
+  }
+
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragActive = true;
+  }
+
+  onDragLeave(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragActive = false;
+  }
+
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragActive = false;
+
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0) {
+      this.handleFile(files[0]);
+    }
+  }
+
+  onFileSelected(event: any) {
+    const file = event.target.files[0];
+    if (file) {
+      this.handleFile(file);
+    }
+  }
+
+  clearFile() {
+    this.selectedFile = null;
+    this.previewPlayers = [];
+    this.errorMessage = '';
+  }
+
+  handleFile(file: File) {
+    if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
+      this.errorMessage = 'Please upload a valid CSV file.';
+      return;
     }
 
-    onDragOver(event: DragEvent) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.isDragActive = true;
+    this.selectedFile = file;
+    this.errorMessage = '';
+    this.parseCSV(file);
+  }
+
+  parseCSV(file: File) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target?.result as string;
+      this.processCSVText(text);
+    };
+    reader.onerror = () => {
+      this.errorMessage = 'Error reading file.';
+    };
+    reader.readAsText(file);
+  }
+
+  processCSVText(text: string) {
+    const lines = text.split(/\r\n|\n/);
+    const players: { name: string, number?: string, position?: string }[] = [];
+
+    for (let line of lines) {
+      line = line.trim();
+      if (!line) continue; // Skip empty lines
+
+      // CSV parsing: Handle both "Name, Number" and "Number, Name" formats
+      const parts = line.split(',');
+      let name = parts[0]?.trim();
+      let secondCol = parts[1]?.trim();
+      let number: string | undefined;
+      let position: string | undefined;
+
+      // Check if first column is a number (Number, Name format)
+      if (name && /^\d+$/.test(name) && secondCol) {
+        number = name;
+        name = secondCol;
+        position = parts[2]?.trim();
+      }
+      // Check if second column is a number (Name, Number format)
+      else if (secondCol && /^\d+$/.test(secondCol)) {
+        number = secondCol;
+        position = parts[2]?.trim();
+      }
+      // Otherwise treat second column as position
+      else {
+        position = secondCol;
+      }
+
+      if (name) {
+        players.push({ name, number, position });
+      }
     }
 
-    onDragLeave(event: DragEvent) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.isDragActive = false;
+    if (players.length === 0) {
+      this.errorMessage = 'No valid players found in CSV.';
+    } else {
+      this.previewPlayers = players;
     }
+  }
 
-    onDrop(event: DragEvent) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.isDragActive = false;
+  importRoster() {
+    if (this.previewPlayers.length === 0) return;
 
-        const files = event.dataTransfer?.files;
-        if (files && files.length > 0) {
-            this.handleFile(files[0]);
-        }
-    }
+    // Convert preview players to full Player objects
+    // We'll try to map them to existing slots (1-22)
+    // If there are more than 22, we might need to handle that, but for now let's stick to the roster size limit or just fill what we can.
 
-    onFileSelected(event: any) {
-        const file = event.target.files[0];
-        if (file) {
-            this.handleFile(file);
-        }
-    }
-
-    clearFile() {
-        this.selectedFile = null;
-        this.previewPlayers = [];
-        this.errorMessage = '';
-    }
-
-    handleFile(file: File) {
-        if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
-            this.errorMessage = 'Please upload a valid CSV file.';
-            return;
-        }
-
-        this.selectedFile = file;
-        this.errorMessage = '';
-        this.parseCSV(file);
-    }
-
-    parseCSV(file: File) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const text = e.target?.result as string;
-            this.processCSVText(text);
-        };
-        reader.onerror = () => {
-            this.errorMessage = 'Error reading file.';
-        };
-        reader.readAsText(file);
-    }
-
-    processCSVText(text: string) {
-        const lines = text.split(/\r\n|\n/);
-        const players: { name: string, position?: string }[] = [];
-
-        for (let line of lines) {
-            line = line.trim();
-            if (!line) continue; // Skip empty lines
-
-            // Simple CSV parsing: Name, Position
-            const parts = line.split(',');
-            const name = parts[0]?.trim();
-            const position = parts[1]?.trim();
-
-            if (name) {
-                players.push({ name, position });
-            }
-        }
-
-        if (players.length === 0) {
-            this.errorMessage = 'No valid players found in CSV.';
-        } else {
-            this.previewPlayers = players;
-        }
-    }
-
-    importRoster() {
-        if (this.previewPlayers.length === 0) return;
-
-        // Convert preview players to full Player objects
-        // We'll try to map them to existing slots (1-22)
-        // If there are more than 22, we might need to handle that, but for now let's stick to the roster size limit or just fill what we can.
-
-        this.gameService.importRoster(this.previewPlayers);
-        this.closeModal();
-    }
+    this.gameService.importRoster(this.previewPlayers);
+    this.closeModal();
+  }
 }
