@@ -279,7 +279,9 @@ export class GameInfoModalComponent {
 
   downloadTemplate() {
     const csvContent = `Opponent,Date,Time,Location
-Eagles FC,2025-12-05,14:00,Central Park Field 3`;
+Eagles FC,2025-12-05,14:00,Central Park Field 3
+Thunder United,2025-12-12,16:30,Riverside Stadium
+Phoenix FC,2025-12-19,10:00,North Field Complex`;
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -324,54 +326,131 @@ Eagles FC,2025-12-05,14:00,Central Park Field 3`;
       const hasHeader = firstLine.toLowerCase().includes('opponent') ||
         firstLine.toLowerCase().includes('date');
 
-      // Get the data line (skip header if present)
-      const dataLine = hasHeader ? (lines[1] || '') : firstLine;
+      // Get all data lines (skip header if present)
+      const dataLines = hasHeader ? lines.slice(1) : lines;
 
-      if (!dataLine) {
+      if (dataLines.length === 0) {
         alert('No data found in CSV file');
         return;
       }
 
-      // Parse the CSV line
-      const values = this.parseCSVLine(dataLine);
+      let importedCount = 0;
+      const games = this.gameService.getGameHistory();
 
-      if (values.length >= 1) {
-        this.opponentName = values[0] || '';
+      console.log('Total data lines to process:', dataLines.length);
+      console.log('Data lines:', dataLines);
 
-        // Add opponent to the list if it doesn't exist
-        if (this.opponentName && !this.opponentsList.includes(this.opponentName)) {
-          this.opponentsList.push(this.opponentName);
-          // Sort the list alphabetically
-          this.opponentsList.sort();
-        }
+      // Process each line
+      for (const dataLine of dataLines) {
+        const values = this.parseCSVLine(dataLine);
+        console.log('Processing line:', dataLine);
+        console.log('Parsed values:', values);
 
-        // Select the imported opponent in the dropdown
-        if (this.opponentName) {
-          this.selectedOpponent = this.opponentName;
-          this.showNewOpponentInput = false;
-        }
-      }
-      if (values.length >= 2) {
-        // Parse date - handle various formats
-        const dateStr = values[1];
-        if (dateStr) {
-          // Try to parse the date and convert to YYYY-MM-DD format
-          const parsedDate = new Date(dateStr);
-          if (!isNaN(parsedDate.getTime())) {
-            this.gameDate = parsedDate.toISOString().split('T')[0];
-          } else {
-            this.gameDate = dateStr;
+        if (values.length >= 2) { // At minimum need opponent and date
+          const opponent = values[0] || '';
+          let gameDate = '';
+          const gameTime = values[2] || '';
+          const location = values[3] || '';
+
+          // Parse date - handle various formats
+          const dateStr = values[1];
+          if (dateStr) {
+            const parsedDate = new Date(dateStr);
+            if (!isNaN(parsedDate.getTime())) {
+              gameDate = parsedDate.toISOString().split('T')[0];
+            } else {
+              gameDate = dateStr;
+            }
           }
+
+          console.log('Checking game:', { opponent, gameDate, gameTime, location });
+
+          // Check if this game already exists
+          const existingGame = games.find(g =>
+            g.opponent === opponent &&
+            g.date === gameDate &&
+            g.time === gameTime
+          );
+
+          console.log('Existing game found?', !!existingGame);
+
+          if (!existingGame && opponent && gameDate) {
+            // Create a new game entry with empty stats
+            const gameId = Date.now().toString() + '_' + importedCount;
+            const newGame = {
+              id: gameId,
+              opponent: opponent,
+              date: gameDate,
+              time: gameTime,
+              location: location,
+              players: [],
+              teamStats: {
+                totalPlus: 0,
+                totalMinus: 0,
+                totalClear: 0,
+                totalScore: 0,
+                totalTouches: 0
+              },
+              savedAt: Date.now()
+            };
+
+            games.push(newGame);
+            importedCount++;
+            console.log('Game imported:', newGame);
+          } else {
+            console.log('Game skipped - already exists or missing data');
+          }
+        } else {
+          console.log('Line skipped - not enough values');
         }
       }
-      if (values.length >= 3) {
-        this.gameTime = values[2] || '';
-      }
-      if (values.length >= 4) {
-        this.location = values[3] || '';
-      }
 
-      alert('Game information imported successfully!');
+      if (importedCount > 0) {
+        // Save updated games history
+        localStorage.setItem('soccer-games-history', JSON.stringify(games));
+
+        // Refresh the opponents list
+        this.opponentsList = this.gameService.getOpponentsList();
+
+        // If only one game was imported, set it as the current game info
+        if (dataLines.length === 1) {
+          const values = this.parseCSVLine(dataLines[0]);
+          if (values.length >= 1) {
+            this.opponentName = values[0] || '';
+            this.selectedOpponent = this.opponentName;
+            this.showNewOpponentInput = false;
+          }
+          if (values.length >= 2) {
+            const dateStr = values[1];
+            if (dateStr) {
+              const parsedDate = new Date(dateStr);
+              if (!isNaN(parsedDate.getTime())) {
+                this.gameDate = parsedDate.toISOString().split('T')[0];
+              } else {
+                this.gameDate = dateStr;
+              }
+            }
+          }
+          if (values.length >= 3) {
+            this.gameTime = values[2] || '';
+          }
+          if (values.length >= 4) {
+            this.location = values[3] || '';
+          }
+
+          // Auto-save the imported game information
+          this.gameService.setGameInfo({
+            opponent: this.opponentName,
+            date: this.gameDate,
+            time: this.gameTime,
+            location: this.location
+          });
+        }
+
+        alert(`${importedCount} game(s) imported successfully! You can now select them from the opponent dropdown.`);
+      } else {
+        alert('No new games to import. All games already exist in history.');
+      }
     } catch (error) {
       console.error('Error parsing CSV:', error);
       alert('Error parsing CSV file. Please check the format.');

@@ -32,19 +32,49 @@ import { Player } from './models/player.model';
                 <input type="text" 
                        placeholder="VS Opponent..."
                        #opponentInput
-                       (keydown.enter)="gameService.setOpponent(opponentInput.value); opponentInput.value = ''"
-              <button class="action-btn reset" (click)="showResetConfirmation = true" title="Reset Game">
-                🔄 Reset
-              </button>
-              <button class="action-btn toggle" (click)="toggleBench()">
-                {{ showBench ? '👁️ Hide Players' : '👁️ Show Players' }}
-              </button>
-              <button class="action-btn toggle" (click)="gameService.togglePositionFormat()" title="Toggle Position Format">
-                {{ gameService.useNumericPositions() ? '🔤 ABC' : '🔢 #' }}
-              </button>
-              <button class="action-btn toggle" (click)="toggleFullscreen()" title="Toggle Fullscreen">
-                {{ isFullscreen ? '↙️ Exit Full' : '↗️ Fullscreen' }}
-              </button>
+                       (keydown.enter)="gameService.setOpponent(opponentInput.value); opponentInput.value = ''">
+              </div>
+              <div class="opponent-display" *ngIf="gameService.opponent()">
+                <span class="vs-label">VS</span>
+                <span class="opponent-name" (click)="gameService.setOpponent('')">{{ gameService.opponent() }}</span>
+              </div>
+            </div>
+            <div class="controls-section">
+              <div class="button-group">
+                <button class="nav-btn" (click)="showGameInfoModal = true" title="Game Information">
+                  ℹ️ Game Info
+                </button>
+                <button class="nav-btn" (click)="showRosterModal = true" title="Edit Roster">
+                  📝 Roster
+                </button>
+                <button class="nav-btn" (click)="showImportModal = true" title="Import Roster">
+                  📥 Import
+                </button>
+                <button class="nav-btn" (click)="showReportModal = true" title="View Game Report">
+                  📋 Report
+                </button>
+                <button class="nav-btn" (click)="showHistoryModal = true" title="Game History">
+                  📊 History
+                </button>
+              </div>
+              <div class="separator"></div>
+              <div class="action-group">
+                <button class="action-btn save" (click)="showSaveGameModal = true" title="Save Game">
+                  💾 Save
+                </button>
+                <button class="action-btn reset" (click)="showResetConfirmation = true" title="Reset Game">
+                  🔄 Reset
+                </button>
+                <button class="action-btn toggle" (click)="toggleBench()">
+                  {{ showBench ? '👁️ Hide Players' : '👁️ Show Players' }}
+                </button>
+                <button class="action-btn toggle" (click)="gameService.togglePositionFormat()" title="Toggle Position Format">
+                  {{ gameService.useNumericPositions() ? '🔤 ABC' : '🔢 #' }}
+                </button>
+                <button class="action-btn toggle" (click)="toggleFullscreen()" title="Toggle Fullscreen">
+                  {{ isFullscreen ? '↙️ Exit Full' : '↗️ Fullscreen' }}
+                </button>
+              </div>
             </div>
           </div>
         </div>

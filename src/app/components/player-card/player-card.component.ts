@@ -70,15 +70,20 @@ import { GameService } from '../../services/game.service';
       text-align: center;
       box-shadow: 0 2px 4px rgba(0,0,0,0.1);
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
       width: 100px;
       border: 1px solid rgba(255,255,255,0.4);
+      /* Performance optimization */
+      will-change: transform;
+      backface-visibility: hidden;
     }
     .player-card:hover {
-      transform: scale(1.05);
+      /* Use translateY instead of scale to prevent hit-test flickering */
+      transform: translateY(-2px);
       box-shadow: 0 8px 16px rgba(0,0,0,0.2);
-      z-index: 100;
+            z-index: 1000;
       background: white;
+      filter: brightness(1.02);
     }
     .player-card.bench {
       width: 100%;
