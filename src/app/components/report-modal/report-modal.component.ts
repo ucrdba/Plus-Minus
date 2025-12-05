@@ -90,6 +90,7 @@ interface PlayerReport {
         </table>
 
         <div class="actions">
+          <button (click)="exportToCSV()" class="export-btn">Export CSV</button>
           <button (click)="close()" class="close-btn">Close</button>
         </div>
       </div>
@@ -208,6 +209,7 @@ interface PlayerReport {
     }
     .actions {
       display: flex;
+      gap: 10px;
       justify-content: center;
       margin-top: 20px;
     }
@@ -218,6 +220,13 @@ interface PlayerReport {
       cursor: pointer;
       font-weight: 600;
       transition: all 0.2s;
+    }
+    .export-btn {
+      background: #27ae60;
+      color: white;
+    }
+    .export-btn:hover {
+      background: #229954;
     }
     .close-btn {
       background: #3498db;
@@ -319,5 +328,59 @@ export class ReportModalComponent {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  exportToCSV() {
+    const opponent = this.gameService.opponent() || 'Unknown Opponent';
+    const gameInfo = this.gameService.getGameInfo();
+    const date = gameInfo.date || new Date().toISOString().split('T')[0];
+
+    // CSV Headers
+    const headers = ['Player', 'Score %', 'Playing Time', 'Total Touches', 'Plus (+)', 'Minus (-)', 'Clear (C)'];
+
+    // CSV Rows - use the sorted players data
+    const rows = this.sortedPlayers.map(player => [
+      player.name,
+      player.percentage.toString(),
+      this.formatTime(player.playingTime),
+      player.totalTouches.toString(),
+      player.plus.toString(),
+      player.minus.toString(),
+      player.clear.toString()
+    ]);
+
+    // Add team totals row
+    const teamTotals = [
+      'TEAM TOTAL',
+      this.gameService.totalScore().toString(),
+      '',
+      this.gameService.totalTouches().toString(),
+      this.gameService.totalPlus().toString(),
+      this.gameService.totalMinus().toString(),
+      this.gameService.totalClear().toString()
+    ];
+
+    // Build CSV content
+    let csvContent = `Game Statistics - ${opponent}\n`;
+    csvContent += `Date: ${date}\n`;
+    if (gameInfo.time) csvContent += `Time: ${gameInfo.time}\n`;
+    if (gameInfo.location) csvContent += `Location: ${gameInfo.location}\n`;
+    csvContent += '\n';
+    csvContent += headers.join(',') + '\n';
+    csvContent += rows.map(row => row.join(',')).join('\n');
+    csvContent += '\n' + teamTotals.join(',');
+
+    // Create and trigger download
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+
+    const filename = `game-stats-${opponent.replace(/\s+/g, '-')}-${date}.csv`;
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   }
 }

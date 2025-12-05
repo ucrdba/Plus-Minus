@@ -33,38 +33,6 @@ import { Player } from './models/player.model';
                        placeholder="VS Opponent..."
                        #opponentInput
                        (keydown.enter)="gameService.setOpponent(opponentInput.value); opponentInput.value = ''"
-                       class="opponent-field">
-              </div>
-              <div class="opponent-display" *ngIf="gameService.opponent()">
-                <span class="vs-label">VS</span>
-                <span class="opponent-name" (dblclick)="gameService.setOpponent('')">{{ gameService.opponent() }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="controls-section">
-            <div class="button-group">
-              <button class="nav-btn" (click)="showGameInfoModal = true" title="Game Info">
-                <span class="btn-icon">ℹ️</span> Info
-              </button>
-              <button class="nav-btn" (click)="showRosterModal = true" title="Manage Roster">
-                <span class="btn-icon">📋</span> Roster
-              </button>
-              <button class="nav-btn" (click)="showImportModal = true" title="Import Roster">
-                <span class="btn-icon">📥</span> Import
-              </button>
-              <button class="nav-btn" (click)="showReportModal = true" title="View Report">
-                <span class="btn-icon">📊</span> Report
-              </button>
-              <button class="nav-btn" (click)="showHistoryModal = true" title="Game History">
-                <span class="btn-icon">📜</span> History
-              </button>
-            </div>
-            <div class="separator"></div>
-            <div class="action-group">
-              <button class="action-btn save" (click)="showSaveGameModal = true">
-                💾 Save
-              </button>
               <button class="action-btn reset" (click)="showResetConfirmation = true" title="Reset Game">
                 🔄 Reset
               </button>

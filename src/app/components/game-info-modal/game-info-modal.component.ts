@@ -12,25 +12,39 @@ import { GameService } from '../../services/game.service';
       <div class="modal-content" (click)="$event.stopPropagation()">
         <h2>Game Information</h2>
         
+        <div class="import-section">
+          <label>Import from CSV</label>
+          <div class="import-controls">
+            <input type="file" 
+                   #fileInput
+                   accept=".csv"
+                   (change)="onFileSelected($event)"
+                   class="file-input">
+            <button (click)="fileInput.click()" class="import-btn">Choose CSV File</button>
+            <button (click)="downloadTemplate()" class="template-btn">Download Template</button>
+            <span class="file-name" *ngIf="selectedFileName">{{ selectedFileName }}</span>
+          </div>
+          <p class="import-hint">CSV format: Opponent,Date,Time,Location</p>
+        </div>
+
+        <div class="divider">
+          <span>OR Enter Manually</span>
+        </div>
+        
         <div class="form-section">
           <label>Opponent Name</label>
           <div class="opponent-selection">
             <select [(ngModel)]="selectedOpponent" 
                     (change)="onOpponentSelect()"
-                    class="form-select"
-                    *ngIf="opponentsList.length > 0">
+                    class="form-select">
               <option value="">-- Select Previous Opponent --</option>
               <option *ngFor="let opp of opponentsList" [value]="opp">{{ opp }}</option>
               <option value="__new__">+ Add New Opponent</option>
             </select>
-            <input *ngIf="showNewOpponentInput" 
-                   [(ngModel)]="opponentName" 
-                   placeholder="Enter new opponent name"
-                   class="form-input">
-            <input *ngIf="opponentsList.length === 0" 
+            <input *ngIf="showNewOpponentInput || opponentsList.length === 0" 
                    [(ngModel)]="opponentName" 
                    placeholder="Enter opponent name"
-                   class="form-input">
+                   class="form-input opponent-input">
           </div>
         </div>
 
@@ -120,6 +134,9 @@ import { GameService } from '../../services/game.service';
       cursor: pointer;
       margin-bottom: 10px;
     }
+    .opponent-input {
+      margin-top: 10px;
+    }
     .form-input:focus, .form-select:focus {
       outline: none;
       border-color: #3498db;
@@ -152,6 +169,84 @@ import { GameService } from '../../services/game.service';
     .cancel-btn:hover {
       background: #7f8c8d;
     }
+    .import-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 2px dashed #ddd;
+    }
+    .import-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .file-input {
+      display: none;
+    }
+    .import-btn {
+      background: #3498db;
+      color: white;
+      padding: 8px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+      font-size: 0.9em;
+    }
+    .import-btn:hover {
+      background: #2980b9;
+    }
+    .template-btn {
+      background: #9b59b6;
+      color: white;
+      padding: 8px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+      font-size: 0.9em;
+    }
+    .template-btn:hover {
+      background: #8e44ad;
+    }
+    .file-name {
+      font-size: 0.9em;
+      color: #27ae60;
+      font-weight: 600;
+    }
+    .import-hint {
+      margin: 8px 0 0 0;
+      font-size: 0.85em;
+      color: #7f8c8d;
+      font-style: italic;
+    }
+    .divider {
+      text-align: center;
+      margin: 25px 0;
+      position: relative;
+    }
+    .divider::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: #ddd;
+    }
+    .divider span {
+      background: white;
+      padding: 0 15px;
+      position: relative;
+      color: #7f8c8d;
+      font-size: 0.9em;
+      font-weight: 600;
+    }
   `]
 })
 export class GameInfoModalComponent {
@@ -164,6 +259,7 @@ export class GameInfoModalComponent {
   opponentsList: string[] = [];
   selectedOpponent: string = '';
   showNewOpponentInput: boolean = false;
+  selectedFileName: string = '';
 
   constructor(private gameService: GameService) {
     const gameInfo = this.gameService.getGameInfo();
@@ -179,6 +275,129 @@ export class GameInfoModalComponent {
     if (this.opponentName && this.opponentsList.includes(this.opponentName)) {
       this.selectedOpponent = this.opponentName;
     }
+  }
+
+  downloadTemplate() {
+    const csvContent = `Opponent,Date,Time,Location
+Eagles FC,2025-12-05,14:00,Central Park Field 3`;
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'game-info-template.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) {
+      return;
+    }
+
+    const file = input.files[0];
+    this.selectedFileName = file.name;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const csvContent = e.target?.result as string;
+      this.parseCSV(csvContent);
+    };
+    reader.readAsText(file);
+  }
+
+  parseCSV(csvContent: string) {
+    try {
+      const lines = csvContent.split('\n').map(line => line.trim()).filter(line => line);
+
+      if (lines.length === 0) {
+        alert('CSV file is empty');
+        return;
+      }
+
+      // Check if first line is a header (contains "Opponent" or similar)
+      const firstLine = lines[0];
+      const hasHeader = firstLine.toLowerCase().includes('opponent') ||
+        firstLine.toLowerCase().includes('date');
+
+      // Get the data line (skip header if present)
+      const dataLine = hasHeader ? (lines[1] || '') : firstLine;
+
+      if (!dataLine) {
+        alert('No data found in CSV file');
+        return;
+      }
+
+      // Parse the CSV line
+      const values = this.parseCSVLine(dataLine);
+
+      if (values.length >= 1) {
+        this.opponentName = values[0] || '';
+
+        // Add opponent to the list if it doesn't exist
+        if (this.opponentName && !this.opponentsList.includes(this.opponentName)) {
+          this.opponentsList.push(this.opponentName);
+          // Sort the list alphabetically
+          this.opponentsList.sort();
+        }
+
+        // Select the imported opponent in the dropdown
+        if (this.opponentName) {
+          this.selectedOpponent = this.opponentName;
+          this.showNewOpponentInput = false;
+        }
+      }
+      if (values.length >= 2) {
+        // Parse date - handle various formats
+        const dateStr = values[1];
+        if (dateStr) {
+          // Try to parse the date and convert to YYYY-MM-DD format
+          const parsedDate = new Date(dateStr);
+          if (!isNaN(parsedDate.getTime())) {
+            this.gameDate = parsedDate.toISOString().split('T')[0];
+          } else {
+            this.gameDate = dateStr;
+          }
+        }
+      }
+      if (values.length >= 3) {
+        this.gameTime = values[2] || '';
+      }
+      if (values.length >= 4) {
+        this.location = values[3] || '';
+      }
+
+      alert('Game information imported successfully!');
+    } catch (error) {
+      console.error('Error parsing CSV:', error);
+      alert('Error parsing CSV file. Please check the format.');
+    }
+  }
+
+  parseCSVLine(line: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+
+      if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+
+    result.push(current.trim());
+    return result;
   }
 
   onOpponentSelect() {

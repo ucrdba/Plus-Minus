@@ -26,6 +26,7 @@ import { Player } from '../../models/player.model';
              [class.dragging]="draggingPlayerId === player.id"
              [class.drop-target]="isDragOver"
              (mousedown)="onDragStart($event, player)"
+             (touchstart)="onTouchStart($event, player)"
              (click)="selectPlayer(player)"
              (dragover)="onDragOver($event)"
              (dragleave)="onDragLeave($event)"
@@ -111,6 +112,7 @@ import { Player } from '../../models/player.model';
       transition: none;
       z-index: 10;
       cursor: move;
+      touch-action: none; /* Prevent browser handling of gestures */
     }
     .player-position:hover {
       z-index: 1000;
@@ -197,11 +199,7 @@ export class FieldComponent {
     this.dragStartX = event.clientX;
     this.dragStartY = event.clientY;
 
-    // Get field bounds
-    const fieldElement = this.elementRef.nativeElement.querySelector('.field');
-    if (fieldElement) {
-      this.fieldRect = fieldElement.getBoundingClientRect();
-    }
+    this.updateFieldRect();
 
     // Add global listeners
     const onMouseMove = (e: MouseEvent) => this.onDragMove(e, player);
@@ -216,11 +214,56 @@ export class FieldComponent {
   }
 
   onDragMove(event: MouseEvent, player: Player) {
+    this.updatePlayerPositionFromClientCoords(event.clientX, event.clientY, player);
+  }
+
+  onTouchStart(event: TouchEvent, player: Player) {
+    // Prevent drag if clicking on buttons
+    const target = event.target as HTMLElement;
+    if (target.tagName === 'BUTTON' || target.tagName === 'INPUT') {
+      return;
+    }
+
+    if (event.cancelable) event.preventDefault();
+
+    const touch = event.touches[0];
+    this.draggingPlayerId = player.id;
+    this.dragStartX = touch.clientX;
+    this.dragStartY = touch.clientY;
+
+    this.updateFieldRect();
+
+    // Add global listeners
+    const onTouchMove = (e: TouchEvent) => this.onTouchMove(e, player);
+    const onTouchEnd = () => {
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', onTouchEnd);
+      this.draggingPlayerId = null;
+    };
+
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    document.addEventListener('touchend', onTouchEnd);
+  }
+
+  onTouchMove(event: TouchEvent, player: Player) {
+    if (event.cancelable) event.preventDefault();
+    const touch = event.touches[0];
+    this.updatePlayerPositionFromClientCoords(touch.clientX, touch.clientY, player);
+  }
+
+  private updateFieldRect() {
+    const fieldElement = this.elementRef.nativeElement.querySelector('.field');
+    if (fieldElement) {
+      this.fieldRect = fieldElement.getBoundingClientRect();
+    }
+  }
+
+  private updatePlayerPositionFromClientCoords(clientX: number, clientY: number, player: Player) {
     if (!this.fieldRect) return;
 
     // Calculate position relative to field
-    const x = event.clientX - this.fieldRect.left;
-    const y = event.clientY - this.fieldRect.top;
+    const x = clientX - this.fieldRect.left;
+    const y = clientY - this.fieldRect.top;
 
     // Convert to percentage
     let percentX = (x / this.fieldRect.width) * 100;
