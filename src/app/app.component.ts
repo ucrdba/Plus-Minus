@@ -74,6 +74,9 @@ import { Player } from './models/player.model';
               <button class="action-btn toggle" (click)="gameService.togglePositionFormat()" title="Toggle Position Format">
                 {{ gameService.useNumericPositions() ? '🔤 ABC' : '🔢 #' }}
               </button>
+              <button class="action-btn toggle" (click)="toggleFullscreen()" title="Toggle Fullscreen">
+                {{ isFullscreen ? '↙️ Exit Full' : '↗️ Fullscreen' }}
+              </button>
             </div>
           </div>
         </div>
@@ -524,6 +527,7 @@ export class AppComponent {
   showSaveGameModal = false;
   showHistoryModal = false;
   showResetConfirmation = false;
+  isFullscreen = false;
 
   pendingSub: { field: Player, bench: Player } | null = null;
 
@@ -535,6 +539,10 @@ export class AppComponent {
     // Listen for history close event
     window.addEventListener('closeHistory', () => {
       this.showHistoryModal = false;
+    });
+    // Listen for fullscreen change events
+    document.addEventListener('fullscreenchange', () => {
+      this.isFullscreen = !!document.fullscreenElement;
     });
   }
 
@@ -586,11 +594,21 @@ export class AppComponent {
     this.showBench = !this.showBench;
   }
 
+  toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(err => {
+        console.error(`Error attempting to enable fullscreen: ${err.message}`);
+      });
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    }
+  }
+
   formatGameTime(seconds: number): string {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 }
-
-
