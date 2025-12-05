@@ -368,26 +368,26 @@ export class GameService {
             // Swap isOnField status and position
             const fieldPos = { ...fieldPlayer.position };
             const now = Date.now();
+            const isRunning = this.isClockRunning();
 
             return players.map(p => {
                 if (p.id === fieldPlayerId) {
-                    // Player leaving field - update their playing time
-                    const additionalTime = p.fieldStartTime ? Math.floor((now - p.fieldStartTime) / 1000) : 0;
+                    // Player leaving field
+                    // playingTime is already updated by the interval, so we just stop the tracking
                     return {
                         ...p,
                         isOnField: false,
                         position: { x: 0, y: 0 },
-                        playingTime: p.playingTime + additionalTime,
                         fieldStartTime: undefined
                     };
                 }
                 if (p.id === benchPlayerId) {
-                    // Player entering field - set start time
+                    // Player entering field
                     return {
                         ...p,
                         isOnField: true,
                         position: fieldPos,
-                        fieldStartTime: now
+                        fieldStartTime: isRunning ? now : undefined
                     };
                 }
                 return p;
@@ -476,6 +476,13 @@ export class GameService {
                 }
                 return p;
             }));
+        } else {
+            // Stopping clock
+            // Clear fieldStartTime for all players so we don't have stale start times
+            this.players.update(players => players.map(p => ({
+                ...p,
+                fieldStartTime: undefined
+            })));
         }
     }
 
