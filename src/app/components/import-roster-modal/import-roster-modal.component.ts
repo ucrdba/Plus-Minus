@@ -13,10 +13,10 @@ import { Player } from '../../models/player.model';
         <h2>Import Roster from CSV</h2>
         <p class="instructions">
           Upload a CSV file with the following format:<br>
-          <code>Name, Position (optional)</code><br>
+          <code>Position, Name, Uniform Number</code><br>
           Example:<br>
-          <code>John Doe, ST</code><br>
-          <code>Jane Smith, GK</code>
+          <code>GK, John Doe, 1</code><br>
+          <code>LM, Jane Smith, 10</code>
         </p>
         
         <div class="file-drop-area" 
@@ -262,44 +262,39 @@ export class ImportRosterModalComponent {
 
   processCSVText(text: string) {
     const lines = text.split(/\r\n|\n/);
-    const players: { name: string, number?: string, position?: string }[] = [];
+    const players: { name: string, positionMatcher: string, uniformNumber?: string }[] = [];
 
     for (let line of lines) {
       line = line.trim();
       if (!line) continue; // Skip empty lines
 
-      // CSV parsing: Handle both "Name, Number" and "Number, Name" formats
+      // Expected format: Position, Name, Uniform Number
+      // Example: "GK, John Doe, 1" or "1, John Doe, 1"
       const parts = line.split(',');
-      let name = parts[0]?.trim();
-      let secondCol = parts[1]?.trim();
-      let number: string | undefined;
-      let position: string | undefined;
 
-      // Check if first column is a number (Number, Name format)
-      if (name && /^\d+$/.test(name) && secondCol) {
-        number = name;
-        name = secondCol;
-        position = parts[2]?.trim();
-      }
-      // Check if second column is a number (Name, Number format)
-      else if (secondCol && /^\d+$/.test(secondCol)) {
-        number = secondCol;
-        position = parts[2]?.trim();
-      }
-      // Otherwise treat second column as position
-      else {
-        position = secondCol;
-      }
+      const positionMatcher = parts[0]?.trim();
+      const name = parts[1]?.trim();
+      const uniformNumber = parts[2]?.trim();
 
       if (name) {
-        players.push({ name, number, position });
+        players.push({
+          name,
+          positionMatcher: positionMatcher || '',
+          uniformNumber
+        });
       }
     }
 
     if (players.length === 0) {
       this.errorMessage = 'No valid players found in CSV.';
     } else {
-      this.previewPlayers = players;
+      // Map to the interface expected by the component state
+      this.previewPlayers = players.map(p => ({
+        name: p.name,
+        // We'll store the matcher in 'position' for preview purposes
+        position: p.positionMatcher,
+        number: p.uniformNumber
+      }));
     }
   }
 

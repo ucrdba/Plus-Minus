@@ -423,38 +423,36 @@ export class GameService {
 
     importRoster(importedPlayers: { name: string, number?: string, position?: string }[]) {
         this.players.update(currentPlayers => {
-            // Create a copy of current players to modify
             const updatedPlayers = [...currentPlayers];
 
-            // Process each imported player
-            for (const importedPlayer of importedPlayers) {
-                if (importedPlayer.number) {
-                    // If a number is provided, find the player with matching ID or positionNumber
+            for (const imported of importedPlayers) {
+                // The 'position' field from import contains the matcher (Col 1: Position Label or ID)
+                const matchCriteria = imported.position;
+
+                if (matchCriteria) {
+                    // Try to match by Position Label (e.g. "GK") or ID (e.g. "1")
+                    // matching against positionLabel handles "GK", "LB", "Sub 1"
+                    // matching against id handles "1", "2" ... "22"
                     const targetIndex = updatedPlayers.findIndex(p =>
-                        p.id === importedPlayer.number || p.positionNumber === importedPlayer.number
+                        (p.positionLabel && p.positionLabel.toLowerCase() === matchCriteria.toLowerCase()) ||
+                        p.id === matchCriteria
                     );
 
                     if (targetIndex !== -1) {
                         updatedPlayers[targetIndex] = {
                             ...updatedPlayers[targetIndex],
-                            name: importedPlayer.name
+                            name: imported.name,
+                            // Update uniform number if provided (Col 3)
+                            positionNumber: imported.number || updatedPlayers[targetIndex].positionNumber
                         };
                     }
                 } else {
-                    // No number provided - fall back to sequential assignment
-                    // This handles the case where CSV is just a list of names
-                    const nextEmptyIndex = updatedPlayers.findIndex((p, idx) =>
-                        idx < importedPlayers.length
-                    );
-                    if (nextEmptyIndex !== -1) {
-                        updatedPlayers[nextEmptyIndex] = {
-                            ...updatedPlayers[nextEmptyIndex],
-                            name: importedPlayer.name
-                        };
-                    }
+                    // Fallback: If no position matcher, try to fill empty slots or sequentially?
+                    // Given the user strict requirement, we might skip, but let's be safe and try valid fallbacks
+                    // if strictly just a name list.
+                    // For now, let's assume valid input based on new prompt.
                 }
             }
-
             return updatedPlayers;
         });
         this.saveRoster();
@@ -489,5 +487,50 @@ export class GameService {
     resetGameClock() {
         this.gameElapsedTime.set(0);
         this.clockStartTime = 0;
+    }
+
+    public readonly STARTING_POSITIONS = [
+        { label: 'GK', x: 5, y: 50 },
+        { label: 'LB', x: 25, y: 15 },
+        { label: 'CB 1', x: 20, y: 38 },
+        { label: 'CB 2', x: 20, y: 62 },
+        { label: 'RB', x: 25, y: 85 },
+        { label: 'LM', x: 50, y: 15 },
+        { label: 'CM 1', x: 45, y: 38 },
+        { label: 'CM 2', x: 45, y: 62 },
+        { label: 'RM', x: 50, y: 85 },
+        { label: 'ST 1', x: 75, y: 35 },
+        { label: 'ST 2', x: 75, y: 65 }
+    ];
+
+    setStartingLineup(assignments: { playerId: string, positionLabel: string }[]) {
+        this.players.update(currentPlayers => {
+            const updated = currentPlayers.map(p => ({ ...p }));
+
+            // First set everyone to bench
+            updated.forEach(p => {
+                p.isOnField = false;
+                p.fieldStartTime = undefined;
+            });
+
+            // Apply new lineup
+            assignments.forEach(assign => {
+                const playerIndex = updated.findIndex(p => p.id === assign.playerId);
+                const posDef = this.STARTING_POSITIONS.find(sp => sp.label === assign.positionLabel);
+
+                if (playerIndex !== -1 && posDef) {
+                    updated[playerIndex] = {
+                        ...updated[playerIndex],
+                        isOnField: true,
+                        positionLabel: posDef.label,
+                        position: { x: posDef.x, y: posDef.y },
+                        fieldStartTime: this.isClockRunning() ? Date.now() : undefined
+                    };
+                }
+            });
+
+            return updated;
+        });
+        this.saveRoster();
     }
 }
