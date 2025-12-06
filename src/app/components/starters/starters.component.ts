@@ -20,7 +20,10 @@ import { PlayerCardComponent } from '../player-card/player-card.component';
       <!-- VIEW MODE -->
       <div class="starters-list" *ngIf="!isEditing">
         <div *ngFor="let player of fieldPlayers()" class="starter-item">
-          <span class="player-name">{{ player.name }}</span>
+          <span class="player-name">
+            {{ player.name }} 
+            <span class="pos-indicator">({{ gameService.useNumericPositions() && player.positionNumber ? player.positionNumber : player.positionLabel }})</span>
+          </span>
           <div class="player-info">
             <span class="time">{{ formatTime(player.playingTime || 0) }}</span>
             <div class="player-stats">
@@ -39,7 +42,7 @@ import { PlayerCardComponent } from '../player-card/player-card.component';
       <div class="edit-mode" *ngIf="isEditing">
         <div class="position-rows">
           <div *ngFor="let pos of startingPositions" class="edit-row">
-            <label class="pos-label">{{ pos.label }}</label>
+            <label class="pos-label">{{ gameService.useNumericPositions() ? pos.number : pos.label }}</label>
             <select 
               class="player-select"
               [value]="selections[pos.label] || ''" 
@@ -105,6 +108,12 @@ import { PlayerCardComponent } from '../player-card/player-card.component';
     .player-name {
       font-weight: 600;
       color: #2c3e50;
+    }
+    .pos-indicator {
+      font-weight: 400;
+      color: #7f8c8d;
+      font-size: 0.9em;
+      margin-left: 4px;
     }
     .player-info {
       display: flex;

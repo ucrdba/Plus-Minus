@@ -490,17 +490,17 @@ export class GameService {
     }
 
     public readonly STARTING_POSITIONS = [
-        { label: 'GK', x: 5, y: 50 },
-        { label: 'LB', x: 25, y: 15 },
-        { label: 'CB 1', x: 20, y: 38 },
-        { label: 'CB 2', x: 20, y: 62 },
-        { label: 'RB', x: 25, y: 85 },
-        { label: 'LM', x: 50, y: 15 },
-        { label: 'CM 1', x: 45, y: 38 },
-        { label: 'CM 2', x: 45, y: 62 },
-        { label: 'RM', x: 50, y: 85 },
-        { label: 'ST 1', x: 75, y: 35 },
-        { label: 'ST 2', x: 75, y: 65 }
+        { label: 'GK', number: '1', x: 5, y: 50 },
+        { label: 'LB', number: '2', x: 25, y: 15 },
+        { label: 'CB 1', number: '3', x: 20, y: 38 },
+        { label: 'CB 2', number: '4', x: 20, y: 62 },
+        { label: 'RB', number: '5', x: 25, y: 85 },
+        { label: 'LM', number: '6', x: 50, y: 15 },
+        { label: 'CM 1', number: '7', x: 45, y: 38 },
+        { label: 'CM 2', number: '8', x: 45, y: 62 },
+        { label: 'RM', number: '9', x: 50, y: 85 },
+        { label: 'ST 1', number: '10', x: 75, y: 35 },
+        { label: 'ST 2', number: '11', x: 75, y: 65 }
     ];
 
     setStartingLineup(assignments: { playerId: string, positionLabel: string }[]) {
