@@ -16,7 +16,9 @@ import { GameService } from '../../services/game.service';
          (click)="select.emit(player)">
       <div class="name-container">
         <div class="name" *ngIf="!isEditing" (dblclick)="startEditing($event)" title="Double click to edit">
-          {{ player.name }}<span class="position-number"> ({{ getPositionDisplay() }})</span>
+          <span class="position-display">{{ getPositionDisplay() }}</span>
+          {{ player.name }}
+          <span class="uniform-number" *ngIf="player.positionNumber">({{ player.positionNumber }})</span>
         </div>
         <input *ngIf="isEditing" 
                [value]="player.name" 
@@ -112,10 +114,16 @@ import { GameService } from '../../services/game.service';
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .position-number {
+    .position-display {
+      color: #7f8c8d;
+      margin-right: 4px;
+      font-weight: 800;
+    }
+    .uniform-number {
       font-weight: 500;
       color: #7f8c8d;
       font-size: 0.9em;
+      margin-left: 2px;
     }
     .name-input {
       width: 100%;
@@ -228,11 +236,15 @@ export class PlayerCardComponent {
   constructor(public gameService: GameService) { }
 
   getPositionDisplay(): string {
+    const label = this.player.positionLabel;
+    if (!label) return '';
+
     const useNumbers = this.gameService.useNumericPositions();
-    if (useNumbers && this.player.positionNumber) {
-      return this.player.positionNumber;
+    if (useNumbers) {
+      const def = this.gameService.STARTING_POSITIONS.find(sp => sp.label === label);
+      return def ? def.number : label;
     }
-    return this.player.positionLabel || '';
+    return label;
   }
 
   onAction(event: Event, type: 'plus' | 'minus' | 'clear' | 'decrement-plus' | 'decrement-minus' | 'decrement-clear') {

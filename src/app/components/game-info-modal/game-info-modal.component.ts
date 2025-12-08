@@ -71,6 +71,8 @@ import { GameService } from '../../services/game.service';
 
         <div class="actions">
           <button (click)="saveGameInfo()" class="save-btn">Save</button>
+          <button (click)="resetPositions()" class="positions-btn">Reset Layout</button>
+          <button (click)="resetRoster()" class="reset-btn">Starting Lineup</button>
           <button (click)="close.emit()" class="cancel-btn">Cancel</button>
         </div>
       </div>
@@ -168,6 +170,20 @@ import { GameService } from '../../services/game.service';
     }
     .cancel-btn:hover {
       background: #7f8c8d;
+    }
+    .reset-btn {
+      background: #e67e22;
+      color: white;
+    }
+    .reset-btn:hover {
+      background: #d35400;
+    }
+    .positions-btn {
+      background: #8e44ad;
+      color: white;
+    }
+    .positions-btn:hover {
+      background: #732d91;
     }
     .import-section {
       margin-bottom: 20px;
@@ -497,5 +513,18 @@ Phoenix FC,2025-12-19,10:00,North Field Complex`;
       location: this.location
     });
     this.close.emit();
+  }
+
+  resetRoster() {
+    if (confirm('Are you sure you want to revert to the default Starting Lineup? This will replace all current players and stats.')) {
+      this.gameService.resetRoster();
+    }
+  }
+
+  resetPositions() {
+    if (confirm('Reset all field players to their default formation positions?')) {
+      this.gameService.resetFieldPositions();
+      this.close.emit();
+    }
   }
 }

@@ -46,22 +46,6 @@ export class GameService {
 
     togglePositionFormat() {
         this.useNumericPositions.update(v => !v);
-        const useNumbers = this.useNumericPositions();
-
-        // Update names of players who haven't been customized
-        this.players.update(players => players.map(p => {
-            const initial = this.initialPlayers.find(ip => ip.id === p.id);
-            if (!initial) return p;
-
-            // Check if current name matches either the label or number (meaning it's a default)
-            if (p.name === initial.positionLabel || p.name === initial.positionNumber) {
-                return {
-                    ...p,
-                    name: useNumbers ? (initial.positionNumber || p.name) : (initial.positionLabel || p.name)
-                };
-            }
-            return p;
-        }));
     }
 
     private loadRoster(): Player[] {
@@ -224,27 +208,7 @@ export class GameService {
     }
 
     clearCurrentGame() {
-        // Reset all player stats, positions, field status, AND NAMES to initial defaults
-        // But respect the current position format mode (Numbers vs Labels)
-        const useNumbers = this.useNumericPositions();
-
-        this.players.update(currentPlayers => {
-            return currentPlayers.map(p => {
-                const initial = this.initialPlayers.find(ip => ip.id === p.id);
-                if (initial) {
-                    return {
-                        ...initial, // Resets Name, Position, Default isOnField
-                        name: useNumbers ? (initial.positionNumber || initial.name) : (initial.positionLabel || initial.name),
-                        stats: { plus: 0, minus: 0, clear: 0 },
-                        playingTime: 0,
-                        fieldStartTime: undefined // Don't set until clock starts
-                    };
-                }
-                return p;
-            });
-        });
-        this.resetGameClock();
-        this.saveRoster();
+        this.resetRoster();
     }
 
     private calculatePlayerPercentage(player: Player): number {
@@ -262,14 +226,12 @@ export class GameService {
     }
 
     constructor() {
-        // Start timer to update playing time every second
         setInterval(() => this.updatePlayingTimes(), 1000);
     }
 
     private updatePlayingTimes() {
         if (!this.isClockRunning()) return;
 
-        // Update game elapsed time
         if (this.clockStartTime > 0) {
             const elapsed = Math.floor((Date.now() - this.clockStartTime) / 1000);
             this.gameElapsedTime.set(elapsed);
@@ -277,8 +239,6 @@ export class GameService {
 
         this.players.update(players => players.map(p => {
             if (p.isOnField && p.fieldStartTime) {
-                // We don't strictly need to calculate elapsed here if we just increment, 
-                // but for consistency with the interval:
                 return { ...p, playingTime: p.playingTime + 1 };
             }
             return p;
@@ -299,12 +259,10 @@ export class GameService {
     totalTouches = computed(() => this.totalPlus() + this.totalMinus() + this.totalClear());
 
     incrementStat(playerId: string, stat: 'plus' | 'minus' | 'clear') {
-        // Auto-start clock if not running
         if (!this.isClockRunning()) {
             this.isClockRunning.set(true);
             this.clockStartTime = Date.now() - (this.gameElapsedTime() * 1000);
 
-            // Set fieldStartTime for all players currently on field
             const now = Date.now();
             this.players.update(players => players.map(p => {
                 if (p.isOnField && !p.fieldStartTime) {
@@ -329,12 +287,10 @@ export class GameService {
     }
 
     decrementStat(playerId: string, stat: 'plus' | 'minus' | 'clear') {
-        // Auto-start clock if not running
         if (!this.isClockRunning()) {
             this.isClockRunning.set(true);
             this.clockStartTime = Date.now() - (this.gameElapsedTime() * 1000);
 
-            // Set fieldStartTime for all players currently on field
             const now = Date.now();
             this.players.update(players => players.map(p => {
                 if (p.isOnField && !p.fieldStartTime) {
@@ -365,34 +321,51 @@ export class GameService {
 
             if (!fieldPlayer || !benchPlayer) return players;
 
-            // Swap isOnField status and position
             const fieldPos = { ...fieldPlayer.position };
+            const fieldLabel = fieldPlayer.positionLabel;
+            const benchLabel = benchPlayer.positionLabel;
+
             const now = Date.now();
             const isRunning = this.isClockRunning();
 
             return players.map(p => {
                 if (p.id === fieldPlayerId) {
-                    // Player leaving field
-                    // playingTime is already updated by the interval, so we just stop the tracking
                     return {
                         ...p,
                         isOnField: false,
                         position: { x: 0, y: 0 },
+                        positionLabel: benchLabel,
                         fieldStartTime: undefined
                     };
                 }
                 if (p.id === benchPlayerId) {
-                    // Player entering field
                     return {
                         ...p,
                         isOnField: true,
                         position: fieldPos,
+                        positionLabel: fieldLabel,
                         fieldStartTime: isRunning ? now : undefined
                     };
                 }
                 return p;
             });
         });
+        this.saveRoster();
+    }
+
+    resetFieldPositions() {
+        this.players.update(players => players.map(p => {
+            if (p.isOnField) {
+                const defaultPos = this.STARTING_POSITIONS.find(sp => sp.label === p.positionLabel);
+                if (defaultPos) {
+                    return {
+                        ...p,
+                        position: { x: defaultPos.x, y: defaultPos.y }
+                    };
+                }
+            }
+            return p;
+        }));
         this.saveRoster();
     }
 
@@ -417,7 +390,29 @@ export class GameService {
     }
 
     resetRoster() {
-        this.players.set(this.initialPlayers);
+        this.players.update(currentPlayers => {
+            return currentPlayers.map(p => {
+                const initial = this.initialPlayers.find(ip => ip.id === p.id);
+                if (initial) {
+                    return {
+                        ...p,
+                        isOnField: initial.isOnField,
+                        position: { ...initial.position },
+                        positionLabel: initial.positionLabel,
+                        stats: { plus: 0, minus: 0, clear: 0 },
+                        playingTime: 0,
+                        fieldStartTime: undefined
+                    };
+                }
+                return {
+                    ...p,
+                    stats: { plus: 0, minus: 0, clear: 0 },
+                    playingTime: 0,
+                    fieldStartTime: undefined
+                };
+            });
+        });
+        this.resetGameClock();
         this.saveRoster();
     }
 
@@ -426,13 +421,9 @@ export class GameService {
             const updatedPlayers = [...currentPlayers];
 
             for (const imported of importedPlayers) {
-                // The 'position' field from import contains the matcher (Col 1: Position Label or ID)
                 const matchCriteria = imported.position;
 
                 if (matchCriteria) {
-                    // Try to match by Position Label (e.g. "GK") or ID (e.g. "1")
-                    // matching against positionLabel handles "GK", "LB", "Sub 1"
-                    // matching against id handles "1", "2" ... "22"
                     const targetIndex = updatedPlayers.findIndex(p =>
                         (p.positionLabel && p.positionLabel.toLowerCase() === matchCriteria.toLowerCase()) ||
                         p.id === matchCriteria
@@ -442,15 +433,9 @@ export class GameService {
                         updatedPlayers[targetIndex] = {
                             ...updatedPlayers[targetIndex],
                             name: imported.name,
-                            // Update uniform number if provided (Col 3)
                             positionNumber: imported.number || updatedPlayers[targetIndex].positionNumber
                         };
                     }
-                } else {
-                    // Fallback: If no position matcher, try to fill empty slots or sequentially?
-                    // Given the user strict requirement, we might skip, but let's be safe and try valid fallbacks
-                    // if strictly just a name list.
-                    // For now, let's assume valid input based on new prompt.
                 }
             }
             return updatedPlayers;
@@ -463,10 +448,7 @@ export class GameService {
         this.isClockRunning.set(!wasRunning);
 
         if (!wasRunning) {
-            // Starting clock
             this.clockStartTime = Date.now() - (this.gameElapsedTime() * 1000);
-
-            // Set fieldStartTime for all players currently on field
             const now = Date.now();
             this.players.update(players => players.map(p => {
                 if (p.isOnField && !p.fieldStartTime) {
@@ -475,8 +457,6 @@ export class GameService {
                 return p;
             }));
         } else {
-            // Stopping clock
-            // Clear fieldStartTime for all players so we don't have stale start times
             this.players.update(players => players.map(p => ({
                 ...p,
                 fieldStartTime: undefined
@@ -506,14 +486,10 @@ export class GameService {
     setStartingLineup(assignments: { playerId: string, positionLabel: string }[]) {
         this.players.update(currentPlayers => {
             const updated = currentPlayers.map(p => ({ ...p }));
-
-            // First set everyone to bench
             updated.forEach(p => {
                 p.isOnField = false;
                 p.fieldStartTime = undefined;
             });
-
-            // Apply new lineup
             assignments.forEach(assign => {
                 const playerIndex = updated.findIndex(p => p.id === assign.playerId);
                 const posDef = this.STARTING_POSITIONS.find(sp => sp.label === assign.positionLabel);
@@ -528,7 +504,6 @@ export class GameService {
                     };
                 }
             });
-
             return updated;
         });
         this.saveRoster();
