@@ -72,7 +72,7 @@ import { GameService } from '../../services/game.service';
         <div class="actions">
           <button (click)="saveGameInfo()" class="save-btn">Save</button>
           <button (click)="resetPositions()" class="positions-btn">Reset Layout</button>
-          <button (click)="resetRoster()" class="reset-btn">Starting Lineup</button>
+          <button (click)="onStartingLineupClick()" class="reset-btn">Starting Lineup</button>
           <button (click)="close.emit()" class="cancel-btn">Cancel</button>
         </div>
       </div>
@@ -353,14 +353,9 @@ Phoenix FC,2025-12-19,10:00,North Field Complex`;
       let importedCount = 0;
       const games = this.gameService.getGameHistory();
 
-      console.log('Total data lines to process:', dataLines.length);
-      console.log('Data lines:', dataLines);
-
       // Process each line
       for (const dataLine of dataLines) {
         const values = this.parseCSVLine(dataLine);
-        console.log('Processing line:', dataLine);
-        console.log('Parsed values:', values);
 
         if (values.length >= 2) { // At minimum need opponent and date
           const opponent = values[0] || '';
@@ -379,16 +374,12 @@ Phoenix FC,2025-12-19,10:00,North Field Complex`;
             }
           }
 
-          console.log('Checking game:', { opponent, gameDate, gameTime, location });
-
           // Check if this game already exists
           const existingGame = games.find(g =>
             g.opponent === opponent &&
             g.date === gameDate &&
             g.time === gameTime
           );
-
-          console.log('Existing game found?', !!existingGame);
 
           if (!existingGame && opponent && gameDate) {
             // Create a new game entry with empty stats
@@ -412,12 +403,7 @@ Phoenix FC,2025-12-19,10:00,North Field Complex`;
 
             games.push(newGame);
             importedCount++;
-            console.log('Game imported:', newGame);
-          } else {
-            console.log('Game skipped - already exists or missing data');
           }
-        } else {
-          console.log('Line skipped - not enough values');
         }
       }
 
@@ -515,15 +501,16 @@ Phoenix FC,2025-12-19,10:00,North Field Complex`;
     this.close.emit();
   }
 
-  resetRoster() {
-    if (confirm('Are you sure you want to revert to the default Starting Lineup? This will replace all current players and stats.')) {
-      this.gameService.resetRoster();
-    }
-  }
-
   resetPositions() {
     if (confirm('Reset all field players to their default formation positions?')) {
       this.gameService.resetFieldPositions();
+      this.close.emit();
+    }
+  }
+
+  onStartingLineupClick() {
+    if (confirm('This will restore the starting lineup formation onto the field. Stats and Time will NOT be reset. Continue?')) {
+      this.gameService.restoreStartingLineup();
       this.close.emit();
     }
   }

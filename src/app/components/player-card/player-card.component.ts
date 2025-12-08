@@ -31,19 +31,19 @@ import { GameService } from '../../services/game.service';
       <div class="stats-row" *ngIf="player.isOnField">
         <div class="stat-group">
           <span class="label" (click)="onAction($event, 'decrement-plus')" title="Click to decrease">Plus</span>
-          <span class="value plus">{{ player.stats.plus }}</span>
+          <span class="value plus">{{ player.stats.plus || 0 }}</span>
           <button class="btn-plus" (click)="onAction($event, 'plus')">+</button>
         </div>
         
         <div class="stat-group">
           <span class="label" (click)="onAction($event, 'decrement-minus')" title="Click to decrease">Minus</span>
-          <span class="value minus">{{ player.stats.minus }}</span>
+          <span class="value minus">{{ player.stats.minus || 0 }}</span>
           <button class="btn-minus" (click)="onAction($event, 'minus')">-</button>
         </div>
         
         <div class="stat-group">
           <span class="label" (click)="onAction($event, 'decrement-clear')" title="Click to decrease">Clear</span>
-          <span class="value">{{ player.stats.clear }}</span>
+          <span class="value">{{ player.stats.clear || 0 }}</span>
           <button class="btn-clear" (click)="onAction($event, 'clear')">C</button>
         </div>
       </div>

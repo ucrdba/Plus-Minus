@@ -389,29 +389,53 @@ export class GameService {
         this.saveRoster();
     }
 
-    resetRoster() {
+    restoreStartingLineup() {
+        const isRunning = this.isClockRunning();
+        const now = Date.now();
+
         this.players.update(currentPlayers => {
             return currentPlayers.map(p => {
                 const initial = this.initialPlayers.find(ip => ip.id === p.id);
                 if (initial) {
+                    const willBeOnField = initial.isOnField;
+                    const wasOnField = p.isOnField;
+
+                    let fieldStartTime = p.fieldStartTime;
+
+                    if (!willBeOnField) {
+                        fieldStartTime = undefined;
+                    } else if (willBeOnField && !wasOnField && isRunning) {
+                        fieldStartTime = now;
+                    }
+                    // If willBeOnField && wasOnField, keep existing fieldStartTime
+
                     return {
                         ...p,
-                        isOnField: initial.isOnField,
+                        isOnField: willBeOnField,
                         position: { ...initial.position },
                         positionLabel: initial.positionLabel,
-                        stats: { plus: 0, minus: 0, clear: 0 },
-                        playingTime: 0,
-                        fieldStartTime: undefined
+                        fieldStartTime: fieldStartTime
+                        // Stats and playing time are preserved
                     };
                 }
-                return {
-                    ...p,
-                    stats: { plus: 0, minus: 0, clear: 0 },
-                    playingTime: 0,
-                    fieldStartTime: undefined
-                };
+                return p;
             });
         });
+        this.saveRoster();
+    }
+
+    resetRoster() {
+        // Full Game Reset: Reset everything (including stats) but keep names
+        this.restoreStartingLineup();
+
+        // Then wipe stats and times
+        this.players.update(players => players.map(p => ({
+            ...p,
+            stats: { plus: 0, minus: 0, clear: 0 },
+            playingTime: 0,
+            fieldStartTime: undefined
+        })));
+
         this.resetGameClock();
         this.saveRoster();
     }
